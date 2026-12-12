@@ -40,6 +40,12 @@ export interface AgentModel { id: string; provider: string; name: string; reason
 export interface ModelCatalog { models: AgentModel[]; current?: AgentModel; thinkingLevels: string[] }
 export interface Connection { available: boolean; config: Record<string, unknown> }
 export interface KnowledgeSource { id: string; name: string; url: string; documentUrl?: string; note: string; group?: string; useFor?: string; license?: string; installedHash?: string; previousHash?: string; availableHash?: string; checkedAt?: string; updated: boolean; error?: string }
+/** One entry in the refreshable gallery index. Browsing is an external link, never a local fetch. */
+export interface ReferenceGallery { name: string; url: string }
+export interface ReferenceGalleryIndex { galleries: ReferenceGallery[]; refreshedAt?: string }
+/** A user-owned pin, kept separately from the gallery index. The server owns the preview raster. */
+export interface SavedReference { id: string; title: string; url: string; source: string; note: string; hasPreview: boolean }
+export interface SaveReferenceInput { title: string; url: string; source: string; note: string; preview?: string }
 export interface AgentEvent {
   version?: number; contentIndex?: number; seq: number; runId: string; at: number; type: string; text?: string; tool?: string; toolCallId?: string; args?: Record<string, unknown>; isError?: boolean;
   output?: string; durationMs?: number; data?: any;
@@ -66,13 +72,18 @@ export const api = {
   knowledge: () => req<{ sources: KnowledgeSource[] }>('/api/knowledge'),
   syncKnowledge: () => req<{ sources: KnowledgeSource[] }>('/api/knowledge/sync', { method: 'POST' }),
   rollbackKnowledge: (id: string) => req<KnowledgeSource>(`/api/knowledge/${encodeURIComponent(id)}/rollback`, { method: 'POST' }),
+  referenceGalleries: () => req<ReferenceGalleryIndex>('/api/reference-galleries'),
+  refreshReferenceGalleries: () => req<ReferenceGalleryIndex>('/api/reference-galleries/refresh', { method: 'POST' }),
+  savedReferences: () => req<{ references: SavedReference[] }>('/api/saved-references'),
+  saveReference: (body: SaveReferenceInput) => req<SavedReference>('/api/saved-references', json(body)),
+  deleteReference: (id: string) => req<{ ok: true }>(`/api/saved-references/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   preferences: () => req<{ model: string; thinking: string }>('/api/preferences'),
   savePreferences: (p: { model: string; thinking: string }) => req<{ model: string; thinking: string }>('/api/preferences', json(p, 'PUT')),
   models: (refresh = false) => req<ModelCatalog>(`/api/models${refresh ? '?refresh=1' : ''}`),
   thinkingLevels: (model: string) => req<{ levels: string[] }>(`/api/models/thinking?model=${encodeURIComponent(model)}`),
   projects: () => req<{ projects: Project[] }>('/api/projects'),
   selectProject: (projectId: string) => req<{ projectId: string }>('/api/active-project', json({ projectId }, 'PUT')),
-  createProject: (body: { name: string; designSystemId?: string; skillId?: string }) =>
+  createProject: (body: { name: string; designSystemId?: string; skillId?: string; template?: { html: string; canReuse: boolean } }) =>
     req<{ project: Project; conversationId: string }>('/api/projects', json(body)),
   project: (id: string) => req<{ project: Project; conversations: Conversation[] }>(projectPath(id)),
   updateProject: (p: Project) => req<{ project: Project }>(projectPath(p.id), json(pickProject(p), 'PATCH')),
@@ -118,3 +129,4 @@ export function versionDownloadURL(id: string, n: number) {
   return `/api/projects/${encodeURIComponent(id)}/versions/${n}/download`;
 }
 export function projectExportURL(id: string) { return `${projectPath(id)}/export`; }
+export function referencePreviewURL(id: string) { return `/api/saved-references/${encodeURIComponent(id)}/preview`; }

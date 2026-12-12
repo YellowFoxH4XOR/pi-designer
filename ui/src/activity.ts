@@ -36,6 +36,7 @@ export interface Activity {
   context?: {
     skillId?: string;
     designSystemId?: string;
+    reference?: string;
     viewport?: string;
     thinking?: string;
     designRoute?: { intent: string; choices: { id: string; name: string; reason: string; status?: string }[]; tradeoff?: string };

@@ -71,6 +71,10 @@ func (s *Server) piReady() error {
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 
+	mux.HandleFunc("GET /api/saved-references", s.handleSavedReferences)
+	mux.HandleFunc("POST /api/saved-references", s.handleSavedReferences)
+	mux.HandleFunc("DELETE /api/saved-references/{id}", s.handleSavedReferenceDelete)
+	mux.HandleFunc("GET /api/saved-references/{id}/preview", s.handleSavedReferencePreview)
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("GET /api/models", s.handleModels)
 	mux.HandleFunc("GET /api/models/thinking", s.handleThinkingLevels)
@@ -123,6 +127,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/design-systems/{id}/context", s.handleDesignSystemContext)
 	mux.HandleFunc("GET /api/design-systems/{id}/preview/{path...}", s.handleSystemPreview)
 	mux.HandleFunc("GET /api/craft", s.handleCraft)
+	mux.HandleFunc("GET /api/reference-galleries", s.handleReferenceGalleries)
+	mux.HandleFunc("POST /api/reference-galleries/refresh", s.handleReferenceGalleriesRefresh)
 	mux.HandleFunc("GET /api/knowledge", s.handleKnowledge)
 	mux.HandleFunc("POST /api/knowledge/sync", s.handleKnowledgeSync)
 	mux.HandleFunc("POST /api/knowledge/{id}/check", s.handleKnowledgeCheck)
@@ -236,9 +242,15 @@ type createProjectRequest struct {
 	Name           string `json:"name"`
 	DesignSystemID string `json:"designSystemId,omitempty"`
 	SkillID        string `json:"skillId,omitempty"`
+	Template       *struct {
+		HTML     string `json:"html"`
+		CanReuse bool   `json:"canReuse"`
+	} `json:"template,omitempty"`
 }
 
 func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
+	// JSON may escape each byte of a 1 MiB template as six characters.
+	r.Body = http.MaxBytesReader(w, r.Body, (6<<20)+(32<<10))
 	var req createProjectRequest
 	if err := decodeBody(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
@@ -255,6 +267,11 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if t := req.Template; t != nil && (!t.CanReuse || len(t.HTML) > 1<<20 || strings.TrimSpace(t.HTML) == "" || strings.ContainsRune(t.HTML, 0)) {
+		writeErr(w, http.StatusBadRequest, "Choose a nonempty HTML template up to 1 MiB that you own or have permission to reuse")
+		return
+	}
+
 	slug := store.Slugify(req.Name)
 	if slug == "" {
 		slug = "project"
@@ -262,6 +279,7 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 	// Ensure slug uniqueness. Match slugs exactly: GetProject's name and
 	// substring fallbacks would reserve unrelated slugs.
 	base := slug
+	var dir string
 	for i := 2; ; i++ {
 		taken, err := s.Store.SlugExists(slug)
 		if err != nil {
@@ -269,17 +287,19 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !taken {
-			break
+			dir = filepath.Join(s.ProjectRoot, slug)
+			// Reserve a fresh directory; an import must never overwrite an orphan or a concurrent creation.
+			if err := os.Mkdir(dir, 0o755); err == nil {
+				break
+			} else if !os.IsExist(err) {
+				writeErr(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 		}
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
 
 	now := time.Now()
-	dir := filepath.Join(s.ProjectRoot, slug)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		writeErr(w, http.StatusInternalServerError, err.Error())
-		return
-	}
 
 	p := model.Project{
 		ID:             newID("proj"),
@@ -291,7 +311,16 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
+	if req.Template != nil {
+		p.EntryFile = "index.html"
+		if err := project.New(dir).Write(p.EntryFile, req.Template.HTML); err != nil {
+			_ = os.RemoveAll(dir) // ours, not yet published
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
 	if err := s.Store.CreateProject(p); err != nil {
+		_ = os.RemoveAll(dir)
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}

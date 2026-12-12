@@ -63,11 +63,16 @@ type state struct {
 
 // Manager serializes state changes and installs only complete, verified snapshots.
 type Manager struct {
-	mu      sync.Mutex
-	Dir     string
-	Client  *http.Client
-	Sources []Source
-	data    state
+	mu             sync.Mutex
+	Dir            string
+	Client         *http.Client
+	Sources        []Source
+	GalleryURL     string
+	data           state
+	saved          savedState
+	galleryMu      sync.Mutex
+	galleryRefresh sync.Mutex
+	galleries      GallerySnapshot
 }
 
 func Open(dir string) (*Manager, error) {
@@ -79,7 +84,7 @@ func Open(dir string) (*Manager, error) {
 			return errors.New("cross-origin redirect refused")
 		}
 		return nil
-	}}, Sources: append([]Source(nil), Approved...), data: state{Entries: map[string]*Entry{}}}
+	}}, Sources: append([]Source(nil), Approved...), GalleryURL: mkdirDirectoryURL, data: state{Entries: map[string]*Entry{}}}
 	if raw, err := os.ReadFile(filepath.Join(dir, "state.json")); err == nil {
 		if err = json.Unmarshal(raw, &m.data); err != nil {
 			return nil, fmt.Errorf("invalid knowledge state: %w", err)
@@ -89,6 +94,16 @@ func Open(dir string) (*Manager, error) {
 	}
 	if m.data.Entries == nil {
 		m.data.Entries = map[string]*Entry{}
+	}
+	if err := m.openSavedLocked(); err != nil {
+		return nil, err
+	}
+	// A corrupt optional gallery snapshot starts empty instead of blocking startup.
+	if raw, readErr := os.ReadFile(filepath.Join(dir, gallerySnapshotFile)); readErr == nil {
+		var snapshot GallerySnapshot
+		if json.Unmarshal(raw, &snapshot) == nil {
+			m.galleries = cloneGallerySnapshot(snapshot)
+		}
 	}
 	return m, nil
 }

@@ -7,14 +7,17 @@ import { RichText } from '../components/RichText';
 import { skillNames, workflows } from '../state';
 import { ProjectStatus } from '../components/Activity';
 import { DeleteProjectDialog } from '../components/DeleteProject';
+import { ImportTemplate } from '../components/ImportTemplate';
 import type { RunState } from '../activity';
 
 export function Projects({ projects, runs, onOpen, onNew, onDelete }: { projects: Project[]; runs: Record<string, RunState>; onOpen: (s: string) => void; onNew: () => void; onDelete: (p: Project) => Promise<void> }) {
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState<Project | null>(null);
+  const [importing, setImporting] = useState(false);
   const filtered = projects.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()));
   return <div class="library-page">
-    <div class="page-heading"><div><h1>All projects</h1><p>A place for every idea, and every iteration.</p></div><button class="button primary" onClick={onNew}><Icon name="plus" size={17}/>New project</button></div>
+    <div class="page-heading"><div><h1>All projects</h1><p>A place for every idea, and every iteration.</p></div><div class="knowledge-actions"><button class="button secondary" onClick={() => setImporting(true)}>Import template</button><button class="button primary" onClick={onNew}><Icon name="plus" size={17}/>New project</button></div></div>
+    {importing && <ImportTemplate onClose={() => setImporting(false)} onOpen={onOpen}/>}
     <div class="library-toolbar"><span>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span><SearchField value={search} onInput={setSearch} placeholder="Search projects"/></div>
     {!filtered.length ? <Empty icon="projects" title={search ? 'No projects found' : 'A clean canvas awaits'}><p>{search ? 'Try another project name.' : 'Start with a brief. pi will take it from there.'}</p>{!search && <button class="button primary" onClick={onNew}>Create a project<Icon name="plus" size={17}/></button>}</Empty> : <div class="project-grid">{filtered.map((p) => <div key={p.id} class="project-card-wrap"><button class="project-card" onClick={() => onOpen(p.id)}>
       <div class="project-cover"><Icon name={p.skillId === 'web-clone' ? 'clone' : p.skillId === 'motion-design' ? 'motion' : p.skillId === 'simple-deck' ? 'deck' : 'web'} size={36}/><span>{p.entryFile ? 'Open prototype' : 'Ready for your first brief'}<Icon name="chevron" size={14}/></span></div>

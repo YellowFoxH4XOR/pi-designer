@@ -3,7 +3,7 @@ import { RunActivity, RunProgress } from '../components/Activity';
 import { fromActivity, type RunState as ActivityRun } from '../activity';
 import { ModelIcon } from '../components/ModelIcon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api, type ArtifactVersion, type Conversation, type DesignSystem, type FileEntry, type Message, type Project, type Render, type Run } from '../api';
+import { api, type ArtifactVersion, type Conversation, type DesignSystem, type FileEntry, type Message, type Project, type Render, type Run, type SavedReference } from '../api';
 import { ArtifactCard, ArtifactCardLive } from '../components/ArtifactCard';
 import { AgentMessage } from '../components/AgentMessage';
 import { Composer } from '../components/Composer';
@@ -15,6 +15,7 @@ import { RichText } from '../components/RichText';
 import { PreviewPane, type FileChange } from '../components/PreviewPane';
 import type { RefinementTarget } from '../components/ElementPicker';
 import { SystemPicker } from '../components/SystemPicker';
+import { SavedReferencePicker } from '../components/SavedReferencePicker';
 import { DeleteProjectDialog } from '../components/DeleteProject';
 import { TodoCard } from '../components/TodoCard';
 import { continueMessage, parseAssistantText, parseFormAnswers, type ParsedFormAnswers } from '../components/protocol';
@@ -22,7 +23,7 @@ import { canLeaveSource, skillNames, type Frame, type RunState } from '../state'
 
 export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, onDelete, onError, initialFrame = 'web', initialConversation = '', activityControl }: {
   projectId: string; systems: DesignSystem[]; run?: RunState; onMonitor: (run: Run) => void;
-  onStart: (p: Project, conversationId: string, prompt: string, viewport: Frame) => Promise<void>;
+  onStart: (p: Project, conversationId: string, prompt: string, viewport: Frame, referenceId?: string) => Promise<void>;
   onHome: () => void; onDelete: (p: Project) => Promise<void>; onError: (s: string) => void; initialFrame?: Frame; initialConversation?: string; activityControl?: ComponentChildren;
 }) {
   const [project, setProject] = useState<Project | null>(null);
@@ -33,12 +34,16 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
   const [messages, setMessages] = useState<Message[]>([]);
   const [frame, setFrame] = useState<Frame>(initialFrame);
   const [prompt, setPrompt] = useState('');
+  const [savedReference, setSavedReference] = useState<SavedReference | null>(null);
+  const [pickingReference, setPickingReference] = useState(false);
   const [target, setTarget] = useState<RefinementTarget | null>(null);
   const selectElement = useCallback((next: RefinementTarget) => {
     setTarget(next); setCanvas('open');
     requestAnimationFrame(() => document.getElementById('studio-prompt')?.focus());
   }, []);
   useEffect(() => { setTarget(null); }, [conversationId]);
+  // An attachment belongs to one project and one manual brief.
+  useEffect(() => { setSavedReference(null); }, [projectId]);
   const [pickingSystem, setPickingSystem] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -88,6 +93,7 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
     if (conversations.some((c) => c.id === initialConversation)) {
       appliedInitialConversation.current = key;
       setConversationId(initialConversation);
+      setSavedReference(null);
     }
   }, [initialConversation, conversations, projectId, connecting]);
   useEffect(() => {
@@ -160,7 +166,7 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
 
   // Every user turn goes through here: the composer, question forms and
   // next-step chips all submit the same way.
-  async function sendText(value: string): Promise<boolean> {
+  async function sendText(value: string, referenceId?: string): Promise<boolean> {
     const text = value.trim();
     if (!project || !text || busy || connecting || conversationTransition.current) return false;
     if (document.documentElement.dataset.unsavedChanges === 'true') {
@@ -175,7 +181,7 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
         const c = await api.createConversation(project.id); id = c.conversation.id;
         setConversations((all) => [c.conversation, ...all]); setConversationId(id);
       }
-      await onStart(project, id, text, frame);
+      await onStart(project, id, text, frame, referenceId);
       setMessages((all) => [...all, { id: `local-${Date.now()}`, conversationId: id, role: 'user', content: text, createdAt: new Date().toISOString() }]);
       follow.current = true;
       return true;
@@ -189,9 +195,9 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
     if (!prompt.trim()) return;
     const text = prompt;
     setPrompt('');
-    const sent = await sendText(target ? `${text}\n\nSelected preview element (location data): ${JSON.stringify(target)}` : text);
+    const sent = await sendText(target ? `${text}\n\nSelected preview element (location data): ${JSON.stringify(target)}` : text, savedReference?.id);
     if (!sent) setPrompt(text);
-    else setTarget(null);
+    else { setTarget(null); setSavedReference(null); }
   }
   async function newConversation() {
     if (!project || busy || connecting || conversationTransition.current) return;
@@ -202,6 +208,7 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
       setConversations((all) => [c.conversation, ...all]);
       setConversationId(c.conversation.id);
       setMessages([]);
+      setSavedReference(null);
     } catch (e) { onError(String(e)); }
     finally {
       conversationTransition.current = false;
@@ -253,7 +260,7 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
 
   return <div class={`studio-shell canvas-${canvas}`}>
     <header class="studio-header"><IconButton icon="home" label="Back to home" onClick={onHome}/><Logo size={26}/><button class="project-title" onClick={() => { setName(project.name); setRenaming(true); }} title="Rename project" aria-label="Rename project">{project.name}<Icon name="chevron" size={14}/></button><span class="studio-workflow">{skillNames[project.skillId || ''] || 'Prototype'}</span><div class="studio-header-end">{activityControl}<span class="local-label"><span class="status-dot"/>Local workspace</span><button class="button secondary small" onClick={() => setPickingSystem(true)} disabled={busy}><Icon name="palette" size={16}/>{system?.name || 'Design system'}</button>{canvas === 'closed' && <IconButton icon="panel" label="Show the canvas" onClick={() => setCanvas('open')}/>}<IconButton icon="trash" label="Delete project" onClick={() => setDeleting(true)}/></div></header>
-    <div class="studio-content"><section class="conversation-pane" aria-label="Design conversation"><div class="conversation-toolbar"><label><span class="sr-only">Conversation</span><select value={conversationId} disabled={busy || connecting} onChange={(e) => { if (busy || connecting || conversationTransition.current) return; setConversationId(e.currentTarget.value); follow.current = true; }}>{conversations.map((c, i) => <option key={c.id} value={c.id}>{c.title === 'Main' ? 'Design conversation' : `${c.title} ${conversations.length - i}`}</option>)}</select></label><IconButton icon="plus" label="New conversation" onClick={newConversation} disabled={busy || connecting}/></div>
+    <div class="studio-content"><section class="conversation-pane" aria-label="Design conversation"><div class="conversation-toolbar"><label><span class="sr-only">Conversation</span><select value={conversationId} disabled={busy || connecting} onChange={(e) => { if (busy || connecting || conversationTransition.current) return; setConversationId(e.currentTarget.value); setSavedReference(null); follow.current = true; }}>{conversations.map((c, i) => <option key={c.id} value={c.id}>{c.title === 'Main' ? 'Design conversation' : `${c.title} ${conversations.length - i}`}</option>)}</select></label><IconButton icon="plus" label="New conversation" onClick={newConversation} disabled={busy || connecting}/></div>
       {displayedActivity && <RunActivity key={displayedActivity.id} run={displayedActivity} workflow={skillNames[project.skillId || ''] || 'Prototype'} system={system?.name} onError={onError}/>}
       <div class="conversation-messages" ref={messagesPane} onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
         {!messages.length && !showLive && <div class="conversation-welcome"><Logo size={36}/><h2>Let’s make it yours.</h2><p>Describe the design you have in mind. We’ll build it here, together.</p></div>}
@@ -291,9 +298,10 @@ export function Studio({ projectId, systems, run, onMonitor, onStart, onHome, on
         {run?.status === 'canceled' && <p class="run-status">Generation stopped. Your existing files are unchanged unless pi saved an edit before stopping.</p>}
         {run?.status === 'succeeded' && !run.attention && <p class="run-status"><Icon name="check" size={15}/>{files.some((file) => /\.html?$/i.test(file.path)) ? 'Finished. Your design is ready to explore.' : 'Finished. Response saved to this conversation.'}</p>}
       </div>
-      <div class="studio-composer">{target && <div class="refinement-target"><span title={`${target.file} · ${target.selector}`}>Selected: <strong>{target.selector.split(' > ').pop()}</strong> in {target.file} · {target.frame}</span><IconButton icon="close" label="Remove selected element" onClick={() => setTarget(null)}/></div>}<Composer compact value={prompt} onChange={setPrompt} onSubmit={send} busy={busy} disabled={connecting} onStop={() => { if (run) api.cancelRun(run.id).catch((e) => onError(e.message)); }} systemName={system?.name} onSystem={() => setPickingSystem(true)} frame={frame} onFrame={setFrame}/><p>pi can edit project files and run commands on your Mac.</p></div>
+      <div class="studio-composer">{target && <div class="refinement-target"><span title={`${target.file} · ${target.selector}`}>Selected: <strong>{target.selector.split(' > ').pop()}</strong> in {target.file} · {target.frame}</span><IconButton icon="close" label="Remove selected element" onClick={() => setTarget(null)}/></div>}{savedReference && <div class="reference-pin" role="group" aria-label="Attached saved reference"><div class="reference-pin-head"><Icon name="attach" size={13}/><strong title={savedReference.title}>{savedReference.title}</strong>{savedReference.source && <span class="reference-pin-source">{savedReference.source}</span>}<IconButton icon="close" label="Remove attached reference" onClick={() => setSavedReference(null)} disabled={busy || connecting}/></div>{savedReference.note && <p class="reference-pin-note">{savedReference.note}</p>}<small>{savedReference.hasPreview ? 'Its title, URL text, saved snapshot and note are shared with pi for this brief.' : 'Its title, URL text and note are shared with pi for this brief; no snapshot is saved.'} The URL is never fetched.</small></div>}<Composer compact value={prompt} onChange={setPrompt} onSubmit={send} busy={busy} disabled={connecting} onStop={() => { if (run) api.cancelRun(run.id).catch((e) => onError(e.message)); }} systemName={system?.name} onSystem={() => setPickingSystem(true)} frame={frame} onFrame={setFrame} reference={savedReference} onReference={() => setPickingReference(true)}/><p>pi can edit project files and run commands on your Mac.</p></div>
     </section>{canvas !== 'closed' && <PreviewPane project={project} files={files} frame={frame} onFrame={setFrame} changes={changes} busy={busy} activityLabel={displayedActivity?.label} onError={onError} versions={versions} viewing={viewing} onView={openVersion} onPick={selectElement} onRestore={restoreVersion} expanded={canvas === 'expanded'} onExpand={() => setCanvas(canvas === 'expanded' ? 'open' : 'expanded')} onClose={() => setCanvas('closed')}/>}</div>
     {pickingSystem && <SystemPicker systems={systems} selected={project.designSystemId || ''} onClose={() => setPickingSystem(false)} onSelect={async (id) => { try { const d = await api.updateProject({ ...project, designSystemId: id }); setProject(d.project); setPickingSystem(false); } catch (e) { onError(String(e)); } }}/>}
+    {pickingReference && <SavedReferencePicker selected={savedReference?.id} onSelect={(reference) => { setSavedReference(reference); setPickingReference(false); }} onClose={() => setPickingReference(false)}/>}
     {preview && <Dialog title={`${renderLabel(preview)} render`} onClose={() => setPreview(null)} class="render-dialog"><RenderDialogBody render={preview}/></Dialog>}
     {renaming && <Dialog title="Rename project" onClose={() => setRenaming(false)}><form class="rename-form" onSubmit={async (e) => { e.preventDefault(); try { const d = await api.updateProject({ ...project, name }); setProject(d.project); setRenaming(false); } catch (e) { onError(String(e)); } }}><label>Project name<input autoFocus value={name} onInput={(e) => setName(e.currentTarget.value)} required/></label><button class="button primary" disabled={!name.trim()}>Save name</button></form></Dialog>}
     {deleting && <DeleteProjectDialog project={project} running={busy} onClose={() => setDeleting(false)} onDelete={onDelete}/>}

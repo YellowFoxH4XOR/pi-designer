@@ -444,6 +444,7 @@ export function RunActivity({
                 <dt>Thinking</dt>
                 <dd>{run.context?.thinking || "Default"}</dd>
               </div>
+              {run.context?.reference && <div><dt>Saved reference</dt><dd>{run.context.reference}</dd></div>}
               <div>
                 <dt>Submitted</dt>
                 <dd>{new Date(run.startedAt).toLocaleString()}</dd>

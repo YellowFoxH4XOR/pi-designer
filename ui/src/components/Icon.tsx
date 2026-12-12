@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 
-export type IconName = 'home' | 'projects' | 'palette' | 'skills' | 'settings' | 'plus' | 'search' | 'arrow' | 'chevron' | 'back' | 'close' | 'web' | 'mobile' | 'desktop' | 'code' | 'eye' | 'refresh' | 'external' | 'copy' | 'check' | 'stop' | 'folder' | 'file' | 'motion' | 'clone' | 'deck' | 'connect' | 'menu' | 'send' | 'download' | 'clock' | 'activity' | 'warning' | 'message' | 'trash' | 'expand' | 'collapse' | 'panel' | 'history' | 'chevron-left';
+export type IconName = 'home' | 'projects' | 'palette' | 'skills' | 'settings' | 'plus' | 'search' | 'arrow' | 'chevron' | 'back' | 'close' | 'web' | 'mobile' | 'desktop' | 'code' | 'eye' | 'refresh' | 'external' | 'copy' | 'check' | 'stop' | 'folder' | 'file' | 'motion' | 'clone' | 'deck' | 'connect' | 'menu' | 'send' | 'download' | 'clock' | 'activity' | 'warning' | 'message' | 'trash' | 'expand' | 'collapse' | 'panel' | 'history' | 'chevron-left' | 'attach';
 const paths: Record<IconName, ComponentChildren> = {
   activity: <><path d="M3 12h4l3-8 4 16 3-8h4"/></>,
   warning: <><path d="m12 3 10 18H2Z"/><path d="M12 9v5M12 17h.01"/></>,
@@ -41,6 +41,7 @@ const paths: Record<IconName, ComponentChildren> = {
   panel: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></>,
   history: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></>,
   'chevron-left': <path d="m15 6-6 6 6 6"/>,
+  attach: <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L14 3a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>,
   trash: <><path d="M4 7h16M10 11v6M14 11v6M9 7V4h6v3"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></>,
 };
 export function Icon({ name, size = 19, class: className = '' }: { name: IconName; size?: number; class?: string }) {
