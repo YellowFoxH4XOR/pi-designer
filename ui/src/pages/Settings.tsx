@@ -6,6 +6,7 @@ import { ModelButton, useModels } from '../model-context';
 import type { Preferences } from '../state';
 import { NativePreferences } from '../components/NativePreferences';
 import { AppUpdates } from '../components/AppUpdates';
+import { ReferenceLibrary } from '../components/ReferenceLibrary';
 
 const INSTALL_COMMAND = 'curl -fsSL https://pi.dev/install.sh | sh';
 
@@ -77,7 +78,7 @@ function DesignReferences({ onError }: { onError: (s: string) => void }) {
   const failing = text.filter((s) => s.error).length;
   const lastSync = text.map((s) => s.checkedAt).filter(Boolean).sort().pop();
   return <section class="settings-section" aria-labelledby="knowledge-heading"><div class="settings-section-heading"><h2 id="knowledge-heading">Design references</h2><p>Guides pi can read while it designs. They update on their own when the app opens and every day after.</p></div>
-    <div class="reference-sync"><span class={`status-dot ${busy === 'sync' || installed < text.length && !failing ? 'working' : failing ? 'offline' : ''}`}/><span role="status">{busy === 'sync' ? 'Syncing references…' : <><strong>{installed} of {text.length} guides ready</strong>{failing ? ` · ${failing} couldn’t update` : ''}{lastSync ? ` · synced ${relative(lastSync)}` : ''}</>}</span><button class="button secondary small" onClick={syncAll} disabled={!!busy}><Icon name="refresh" size={14}/>Sync now</button></div>
+    <div class="reference-sync"><span class={`status-dot ${busy === 'sync' || installed < text.length && !failing ? 'working' : failing ? 'offline' : ''}`}/><span role="status">{busy === 'sync' ? 'Syncing references…' : <><strong>{installed} of {text.length} guides ready</strong>{failing ? ` · ${failing} couldn’t update` : ''}{lastSync ? ` · synced ${relative(lastSync)}` : ''}</>}</span><button class="button secondary small" onClick={syncAll} disabled={!!busy}><Icon name="refresh" size={14}/>Sync guides</button></div>
     {Array.from(new Set(sources.map((s) => s.group || 'Other'))).map((group) => <div class="knowledge-group" key={group}><h3>{group}</h3><ul class="knowledge-sources">{sources.filter((s) => (s.group || 'Other') === group).map((s) => {
       const status = !s.documentUrl ? 'Link only' : s.error ? 'Update failed' : s.installedHash ? 'Ready' : 'Waiting for sync';
       return <li class="knowledge-source" key={s.id}><div class="knowledge-source-info"><div class="knowledge-source-title"><strong>{s.name}</strong>{s.license && <span class="knowledge-license">{s.license}</span>}</div><p>{s.useFor}</p><div class="knowledge-provenance"><a href={s.url} target="_blank" rel="noopener noreferrer">Source<Icon name="external" size={11}/></a>{s.checkedAt && <span>Checked {relative(s.checkedAt)}</span>}</div>{s.error && <p class="knowledge-error">{s.installedHash ? 'Using the last good copy. ' : ''}{s.error}</p>}</div>
@@ -104,6 +105,7 @@ export function Settings({ health, preferences, onSave, onHealth, onError }: { h
     <AppUpdates/>
     <NativePreferences/>
     <DesignReferences onError={onError}/>
+    <ReferenceLibrary/>
     <section class="settings-section" id="editor-connection"><div class="settings-section-heading"><h2>Connect your editor</h2><p>Read, edit, and generate in this workspace through MCP.</p></div><div class="connection-heading"><div class="connection-icon"><Icon name="connect" size={24}/></div><div><strong>πDesigner MCP server</strong><p>Keep the Mac app open while your editor is connected.</p></div>{connection && <CopyButton text={config} label="Copy config" onError={onError}/>}</div>
       {!connection ? <p class="loading-state">Loading editor configuration…</p> : <><pre class="source-display connection-config"><code>{config}</code></pre>{!connection.available && <p class="inline-error">The MCP executable is missing. Rebuild the Mac app to bundle it.</p>}<p class="settings-note">Add this entry to your editor’s MCP configuration. The discovery file follows the app’s local port after restarts, so you only need to configure it once. This does not modify your editor’s settings.</p></>}
     </section>

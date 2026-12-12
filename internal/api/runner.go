@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/akki/pidesigner/internal/content"
+	"github.com/akki/pidesigner/internal/knowledge"
 	"github.com/akki/pidesigner/internal/model"
 	"github.com/akki/pidesigner/internal/pirun"
 	"github.com/akki/pidesigner/internal/project"
@@ -98,7 +99,10 @@ type RunRequest struct {
 	// Viewport is the preview frame the user is looking at.
 	Viewport string `json:"viewport,omitempty"`
 	// SkipDiscovery is set by clients that cannot answer question forms.
-	SkipDiscovery bool `json:"skipDiscovery,omitempty"`
+	SkipDiscovery bool   `json:"skipDiscovery,omitempty"`
+	ReferenceID   string `json:"referenceId,omitempty"`
+	attachment    *knowledge.SavedReference
+	images        []pirun.PromptImage
 }
 
 // RunHandle is a started run.
@@ -129,6 +133,25 @@ func (r *Runner) Start(ctx context.Context, req RunRequest) (*RunHandle, error) 
 	}
 	if req.DesignSystemID == "" {
 		req.DesignSystemID = proj.DesignSystemID
+	}
+
+	if req.ReferenceID != "" {
+		library := r.catalog.Knowledge
+		if library == nil {
+			return nil, fmt.Errorf("reference library is unavailable")
+		}
+		pin, err := library.SavedReference(req.ReferenceID)
+		if err != nil {
+			return nil, fmt.Errorf("open attached reference: %w", err)
+		}
+		req.attachment = &pin
+		if pin.HasPreview {
+			data, mime, err := library.SavedPreview(pin.ID)
+			if err != nil {
+				return nil, fmt.Errorf("open attached reference preview: %w", err)
+			}
+			req.images = []pirun.PromptImage{{Type: "image", MimeType: mime, Data: data}}
+		}
 	}
 
 	now := time.Now()
@@ -182,7 +205,11 @@ func (r *Runner) Start(ctx context.Context, req RunRequest) (*RunHandle, error) 
 	}
 
 	b := newRunJournal(r.store, run, proj)
-	b.publish(AgentEvent{Type: "context", RunID: run.ID, Data: modelJSON(map[string]string{"skillId": req.SkillID, "designSystemId": req.DesignSystemID, "viewport": req.Viewport, "thinking": req.Thinking}), At: nowMs()})
+	contextFields := map[string]string{"skillId": req.SkillID, "designSystemId": req.DesignSystemID, "viewport": req.Viewport, "thinking": req.Thinking}
+	if req.attachment != nil {
+		contextFields["reference"] = req.attachment.Title
+	}
+	b.publish(AgentEvent{Type: "context", RunID: run.ID, Data: modelJSON(contextFields), At: nowMs()})
 	r.mu.Lock()
 	r.journals[run.ID] = b
 	r.mu.Unlock()
@@ -229,6 +256,9 @@ func (r *Runner) execute(run model.Run, proj model.Project, req RunRequest, b *e
 	}
 
 	turn := prompt.TurnInput{Prompt: req.Prompt, Viewport: req.Viewport, SkipDiscovery: req.SkipDiscovery}
+	if req.attachment != nil {
+		turn.SavedReference = string(modelJSON(req.attachment))
+	}
 	if r.catalog.Knowledge != nil {
 		var catalog strings.Builder
 		for _, src := range r.catalog.Knowledge.Sources {
@@ -456,7 +486,7 @@ func (r *Runner) execute(run model.Run, proj model.Project, req RunRequest, b *e
 	}
 	b.publish(AgentEvent{Type: "model", RunID: run.ID, Text: state.Model.Name + " · " + state.Model.Provider, Data: modelJSON(state.Model), At: nowMs()})
 
-	started, err := sess.Prompt(ctx, prompt.Turn(turn))
+	started, err := sess.Prompt(ctx, prompt.Turn(turn), req.images...)
 	if err != nil {
 		r.completeRun(run, b, model.RunFailed, err.Error())
 		return

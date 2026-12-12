@@ -28,14 +28,16 @@ This replaces `/Applications/πDesigner.app`. It does not modify your pi configu
 ## The workspace
 
 - **Home:** a prompt-first composer, prototype/motion/slide-deck/website-clone workflows, device target, and design-system selection.
-- **Projects:** searchable local projects, recent work, and persistent conversations.
+- **Projects:** searchable local projects, recent work, and persistent conversations. **Import template** starts a separate editable project from a self-contained HTML file (up to 1 MiB) you own or have permission to reuse. It imports no linked assets and starts no model run.
 - **Design systems:** the complete bundled catalog, category/search filters, actual guidelines, CSS tokens, and component fixtures. Grid specimens are illustrative; inspect a system for its exact content.
 - **Skills:** inspect the installed workflow instructions and choose one for a new project.
 - **Studio:** conversation on the left; Preview/Code and the artifact on the right. Edit and save source files, rename a project, change its design system, or start another conversation.
 - **Refine an element:** in the live preview choose **Refine**, then click an element (or Tab to a control and press Enter). Its file, viewport and element location attach to the composer. Add your instruction and send; Escape cancels picking.
 - **Export:** choose **Current files → Export current project** for a ZIP of saved source and assets, including manual edits. Select a numbered version to download that snapshot instead. Live exports omit hidden files, dependency trees and caches; non-portable files such as symlinks are reported rather than silently followed. Save draft edits and let any active run finish before exporting current files.
 - **Model picker:** click the model/provider icon in Home or Studio to search models configured in your installed pi. Exact provider/model IDs are saved and checked against the pi process before a run.
-- **Settings:** the pi agent card (executable, version, profile, setup steps and Check again), the same model picker, only supported thinking levels, local project path, the MCP configuration for your editor, and design references that sync automatically with Sync now and Restore previous. Models and credentials are managed by pi (run `pi` and use `/login`); πDesigner never reads or stores keys.
+- **Settings:** the pi agent card (executable, version, profile, setup steps and Check again), the same model picker, only supported thinking levels, local project path, the MCP configuration for your editor, and design guides that sync automatically with Sync guides and Restore previous. Models and credentials are managed by pi (run `pi` and use `/login`); πDesigner never reads or stores keys.
+
+In **Settings → Galleries and pins**, refresh the [mkdir.directory](https://mkdir.directory/) gallery index and open a gallery to discover examples. Save an individual example’s HTTPS URL, source, and design note; optionally include a PNG or JPEG you have permission to share. Refreshing updates the directory links, not your saved examples. A failed refresh keeps your last good list. In Studio, attach a saved reference to a brief to send its details and optional image to your configured pi model. It is inspiration, not a template or a site mirror.
 
 Prototype preview sizes are 1440×900 (web), 1280×800 (desktop), and 390×844 (mobile). The iframe retains that real CSS viewport and scales to the canvas. CSS-only edits update in place; structural changes reload the preview.
 

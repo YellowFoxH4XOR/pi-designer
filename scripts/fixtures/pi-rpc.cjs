@@ -101,7 +101,10 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
   if (req.type === 'get_state') response(req, { model, isStreaming: active, thinkingLevel: 'medium' });
   else if (req.type === 'get_available_models') response(req, { models });
   else if (req.type === 'get_available_thinking_levels') response(req, { levels: model.reasoning ? ['off', 'medium', 'high'] : ['off'] });
-  else if (req.type === 'prompt') { response(req, { disposition: 'started' }); void run(req.message); }
+  else if (req.type === 'prompt') {
+    if (process.env.PIDESIGNER_FIXTURE_PROMPT_FILE) fs.writeFileSync(process.env.PIDESIGNER_FIXTURE_PROMPT_FILE, JSON.stringify(req));
+    response(req, { disposition: 'started' }); void run(req.message);
+  }
   else if (req.type === 'abort') {
     const wasActive = active;
     aborted = true;

@@ -432,13 +432,24 @@ func (s *Session) send(cmdType string, extra map[string]any) (string, chan *rpcR
 	return id, ch, nil
 }
 
+// PromptImage is an inline pi RPC image; JSON encodes Data as base64.
+type PromptImage struct {
+	Type     string `json:"type"`
+	MimeType string `json:"mimeType"`
+	Data     []byte `json:"data"`
+}
+
 // Prompt sends a prompt and waits until pi has admitted it.
 //
 // started is false when pi finished the prompt locally (disposition
 // "handled", e.g. an extension command): no agent_settled follows, so callers
 // must not wait for EventSettled in that case.
-func (s *Session) Prompt(ctx context.Context, text string) (started bool, err error) {
-	_, ch, err := s.send("prompt", map[string]any{"message": text})
+func (s *Session) Prompt(ctx context.Context, text string, images ...PromptImage) (started bool, err error) {
+	payload := map[string]any{"message": text}
+	if len(images) != 0 {
+		payload["images"] = images
+	}
+	_, ch, err := s.send("prompt", payload)
 	if err != nil {
 		return false, err
 	}

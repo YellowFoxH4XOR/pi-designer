@@ -64,10 +64,10 @@ export function App() {
     document.title = `${title} — πDesigner`;
   }, [route, projects]);
 
-  async function startRun(project: Project, conversationId: string, prompt: string, viewport: Frame) {
+  async function startRun(project: Project, conversationId: string, prompt: string, viewport: Frame, referenceId?: string) {
     if (!preferencesReady) throw new Error('pi model preferences are still loading. Try again in a moment.');
     if (runs[project.id]?.status === 'running') throw new Error('pi is already working in this project. Stop that run before starting another.');
-    const { runId } = await api.chat(project.id, { prompt, conversationId, viewport, designSystemId: project.designSystemId, skillId: project.skillId, model: preferences.model, thinking: preferences.thinking });
+    const { runId } = await api.chat(project.id, { prompt, conversationId, viewport, designSystemId: project.designSystemId, skillId: project.skillId, model: preferences.model, thinking: preferences.thinking, referenceId: referenceId || undefined });
     monitor({ id: runId, projectId: project.id, conversationId, status: 'running', startedAt: new Date().toISOString() });
   }
   async function createAndStart(prompt: string) {
