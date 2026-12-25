@@ -80,7 +80,7 @@ func TestReviewApplyAndTamper(t *testing.T) {
 	}
 }
 func TestApprovedSourceCoverage(t *testing.T) {
-	want := []string{"xias", "material", "material-color", "shadcn", "reui", "magicui", "kokonut", "aceternity", "studio", "figma", "figma-sds", "obra"}
+	want := []string{"xias", "material", "material-color", "pick-ui-library", "base-ui", "radix", "sonner", "vaul", "cmdk", "number-flow", "beautiful-ui", "shadcn", "reui", "magicui", "kokonut", "aceternity", "studio", "rareui", "21st", "figma", "figma-sds", "obra"}
 	seen := map[string]bool{}
 	for _, src := range Approved {
 		if seen[src.ID] {
@@ -98,6 +98,22 @@ func TestApprovedSourceCoverage(t *testing.T) {
 	}
 	if len(Approved) != len(want) {
 		t.Errorf("expected %d sources, got %d", len(want), len(Approved))
+	}
+}
+
+// Sources whose terms forbid copying, or that publish no text guide, must stay
+// links: a DocumentURL would make every install download them daily.
+func TestBrowseOnlySourcesAreNeverDownloaded(t *testing.T) {
+	browseOnly := map[string]bool{"material": true, "vaul": true, "beautiful-ui": true, "aceternity": true, "21st": true, "figma": true, "obra": true}
+	for _, src := range Approved {
+		if (src.DocumentURL == "") != browseOnly[src.ID] {
+			t.Errorf("%s: document %q, browse-only %v", src.ID, src.DocumentURL, browseOnly[src.ID])
+		}
+		for _, link := range []string{src.URL, src.DocumentURL} {
+			if link != "" && !strings.HasPrefix(link, "https://") {
+				t.Errorf("%s: %q is not HTTPS", src.ID, link)
+			}
+		}
 	}
 }
 

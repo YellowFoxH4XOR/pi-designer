@@ -180,35 +180,33 @@ Primary actions use Warm Action with white on-action text. Secondary actions use
 
 Text labels accompany consistent authored line icons. Selected navigation uses the cool gray selected field and charcoal text; recent projects remain secondary. A bordered New project action sits above the main destinations. Settings and editor connection are placed at the foot of the rail.
 
+### Agent terminal
+
+Every agent works in a terminal, which fills a conversation column about 44% wide. The terminal surface is dark because CLIs assume it; it is the one dark working surface in the light workspace, bounded by a normal light card with the agent's name, state and a close action. A Terminal/History switch keeps past prompts reachable. The composer types into the CLI.
+
 ### Composer
 
-A white container with a deep coral focus border holds a real textarea paired with design-system selection, an optional device select, a model/provider icon and selected-model control, and a single send action. The Home composer starts a project; the compact Studio composer refines it. Empty prompts cannot submit. During generation, the send action becomes a stop control.
+A white container with a deep coral focus border holds a real textarea paired with design-system selection, an optional device select, the agent control, and a single send action. The Home composer starts a project; the compact Studio composer refines it. Empty prompts cannot submit.
 
 ### Design-system library
 
 Search and category filters scope the full bundled catalog. Grid specimens are indicative, explicitly labeled as samples. Detail views expose real guidelines, compiled CSS, palette values, and component fixtures. The detail tabs support arrow keys, Home, and End.
 
-### pi model picker
+### Agent picker
 
-The pi model control opens a searchable list read from the installed agent over RPC. Rows identify both model name and provider. Selection saves an exact provider/model id, checks supported thinking levels, and carries into the next run. Settings uses the same picker and only exposes supported thinking levels. Preserve loading, retry, empty-result, and failed-selection states. Credentials, endpoints, and provider headers are never model-list UI data.
+The agent control opens a list of the supported CLIs, installed ones first, each with its mark, name and version. The others show their install command. Preserve checking, retry and nothing-installed states. Models, thinking levels and credentials belong to the CLI and never appear in πDesigner.
 
 ### Studio and source editor
 
-Preview/Code are distinct working views. CSS-only updates swap stylesheets without navigating the iframe; structural updates reload the preview. The source editor shows unsaved state and protects view changes, project navigation, and app quitting from accidental loss. Agent execution disables concurrent source writing.
+Preview/Code are distinct working views. CSS-only updates swap stylesheets without navigating the iframe; structural updates reload the preview. The source editor shows unsaved state and protects view changes, project navigation, and app quitting from accidental loss. An open agent does not lock the editor; saves and agent edits both land in the project files.
 
 ### Observable execution
 
-A persistent Studio strip gives the reported current action, project and elapsed time, with Stop. Expanding reveals the exact submitted brief/context, ID-correlated tool steps, bounded output snapshots, durations, errors and paginated diagnostics. Labels, not a blue dot or animation alone, distinguish starting, working, reconnecting, attention, finished, failed and stopped. No invented percentages or private reasoning.
-
-Live activity stays at the end of the conversation, below plan, render and critique cards, so following a long design run keeps the latest execution visible. It shows the current reported action, total elapsed time and age of the last event, plus two recent completed tools and every running tool. File paths or commands are visible before expanding; each tool exposes output and arguments on demand. Running durations tick without requiring new events. View all activity opens and focuses the persistent strip’s full history. Reconnecting explicitly marks unavailable updates; silence is not presented as proof of continued progress.
-
-The global Activity control and project statuses reflect the same durable event journal. Completed turns with unanswered questions remain attention-needed. Source editing, model identity and preview state remain separate from transport health.
+The terminal is the record of the work. The global Activity control, project labels and Mac surfaces say only what πDesigner knows: which agent is open, where, and for how long. Do not infer finished, thinking or waiting states from terminal output, and never invent progress.
 
 ### Mac background surfaces
 
-Closing or minimizing the window retains its source draft, daemon and tasks; explicit Quit stops execution and protects unsaved source. A native menu-bar item and optional dark charcoal top-centre panel read the daemon independently of the web view. The panel appears only with active/attention-needed work while the workspace is in the background, stays below the camera/menu bar, and expands on click. Its state is available to accessibility, not only painted as a glyph.
-
-Notifications are permission-controlled and deduplicated by run/outcome. Attention and failure are not completion. Sounds and project-name previews default off. Notification clicks restore the relevant conversation; permission denial retains menu-bar and in-app status.
+Closing or minimizing the window retains its source draft, daemon and open agents; explicit Quit closes them and protects unsaved source. A native menu-bar item and optional dark charcoal top-centre panel read the daemon independently of the web view. The panel appears only while an agent is open and the workspace is in the background, stays below the camera/menu bar, and expands on click. Its state is available to accessibility, not only painted as a glyph.
 
 ### Dialogs and feedback
 
@@ -220,7 +218,7 @@ Use native HTML modal dialogs for focused system choice and renaming, with Escap
 
 - Do preserve the separation between the workspace and the generated artifact.
 - Do use the real catalog and local run state, including empty and failure cases.
-- Do keep pi-only execution and local storage explicit without making it the visual focus.
+- Do keep the chosen agent and local storage explicit without making it the visual focus.
 - Do keep native keyboard conventions and visible focus.
 - Do use light neutral layers and warm coral actions consistently across shell, library, Studio, and dialogs.
 

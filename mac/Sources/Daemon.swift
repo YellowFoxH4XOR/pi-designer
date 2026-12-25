@@ -94,7 +94,7 @@ final class Daemon {
         stopping = true
         input?.fileHandleForWriting.closeFile()
         guard let process, process.isRunning else { return }
-        // EOF normally reaps the daemon and its pi process tree immediately.
+        // EOF normally reaps the daemon and its agent process trees immediately.
         let deadline = Date().addingTimeInterval(4)
         while process.isRunning && Date() < deadline { usleep(30_000) }
         if process.isRunning { process.terminate() }

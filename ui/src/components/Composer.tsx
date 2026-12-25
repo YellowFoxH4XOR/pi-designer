@@ -1,12 +1,13 @@
 import { useRef } from 'preact/hooks';
 import { Icon } from './Icon';
-import { ModelButton } from '../model-context';
-import { IconButton } from './common';
+import { AgentButton } from '../agent-context';
 import { frames, type Frame } from '../state';
 
-export function Composer({ value, onChange, onSubmit, busy = false, onStop, systemName, onSystem, frame, onFrame, compact = false, disabled = false }: {
-  value: string; onChange: (v: string) => void; onSubmit: () => void; busy?: boolean; onStop?: () => void;
+export function Composer({ value, onChange, onSubmit, busy = false, systemName, onSystem, frame, onFrame, compact = false, disabled = false, terminal = false }: {
+  value: string; onChange: (v: string) => void; onSubmit: () => void; busy?: boolean;
   systemName?: string; onSystem: () => void; frame: Frame; onFrame: (v: Frame) => void; compact?: boolean; disabled?: boolean;
+  /** An agent terminal is open: prompts go to it until it is closed. */
+  terminal?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   return <form class={`composer ${compact ? 'composer-compact' : ''}`} onSubmit={(e) => { e.preventDefault(); if (!busy && value.trim() && !disabled) onSubmit(); }}>
@@ -18,8 +19,8 @@ export function Composer({ value, onChange, onSubmit, busy = false, onStop, syst
     <div class="composer-tools">
       <button type="button" class={`composer-system ${systemName ? 'chosen' : ''}`} onClick={onSystem} title="Choose a design system" aria-label="Choose a design system"><Icon name="palette" size={18}/><span>{systemName || 'Design system'}</span></button>
       {!compact && <label class="surface-select"><Icon name={frame} size={17}/><select aria-label="Prototype device" value={frame} onChange={(e) => onFrame(e.currentTarget.value as Frame)}>{Object.entries(frames).map(([id, f]) => <option key={id} value={id}>{f.label}</option>)}</select></label>}
-      <ModelButton compact={compact} disabled={busy || disabled}/>
-      {busy && onStop ? <IconButton icon="stop" label="Stop generation" onClick={onStop} class="send-button"/> : <button class={`send-button ${!compact ? 'create-button' : ''}`} type="submit" aria-label={compact ? 'Send message' : 'Create prototype'} title="Send · ⌘ Enter" disabled={disabled || busy || !value.trim()}>{!compact && <span>{busy ? 'Creating…' : 'Create'}</span>}<Icon name="arrow" size={compact ? 23 : 18}/></button>}
+      <span class="composer-agent">{!terminal && <AgentButton compact={compact} disabled={busy || disabled}/>}</span>
+      <button class={`send-button ${!compact ? 'create-button' : ''}`} type="submit" aria-label={compact ? 'Send message' : 'Create prototype'} title="Send · ⌘ Enter" disabled={disabled || busy || !value.trim()}>{!compact && <span>{busy ? 'Creating…' : 'Create'}</span>}<Icon name="arrow" size={compact ? 23 : 18}/></button>
     </div>
   </form>;
 }

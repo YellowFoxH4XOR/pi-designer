@@ -152,16 +152,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private func confirmTermination(dirty: Bool, running: Set<String>, replyTo sender: NSApplication) {
         showWorkspace()
         let alert = NSAlert()
-        alert.messageText = !running.isEmpty ? "Quit and stop \(running.count) active task(s)?" : "Discard unsaved source changes?"
+        alert.messageText = !running.isEmpty ? "Quit and close \(running.count) open agent terminal(s)?" : "Discard unsaved source changes?"
         if dirty && !running.isEmpty {
-            alert.informativeText = "Saved project files remain on this Mac. Unsaved source edits will be lost, and active tasks will stop."
+            alert.informativeText = "Saved project files remain on this Mac. Unsaved source edits will be lost, and open agents will stop."
         } else if dirty {
             alert.informativeText = "Saved project files remain on this Mac. Unsaved source edits will be lost."
         } else {
-            alert.informativeText = "Closing the window keeps tasks running. Quitting stops them."
+            alert.informativeText = "Closing the window keeps your agents running. Quitting stops them."
         }
         alert.addButton(withTitle: "Keep Working")
-        alert.addButton(withTitle: dirty ? "Discard and Quit" : "Stop Tasks and Quit")
+        alert.addButton(withTitle: dirty ? "Discard and Quit" : "Close Agents and Quit")
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { sender.reply(toApplicationShouldTerminate: false); return }
             guard response == .alertSecondButtonReturn else {
@@ -178,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         showWorkspace()
         let alert = NSAlert()
         alert.messageText = "Quit without verifying the workspace?"
-        alert.informativeText = "πDesigner couldn’t verify the current workspace state. Quitting may stop active tasks and discard unsaved source edits. Keep working unless you want to accept that risk.\n\n\(error.localizedDescription)"
+        alert.informativeText = "πDesigner couldn’t verify the current workspace state. Quitting may stop open agents and discard unsaved source edits. Keep working unless you want to accept that risk.\n\n\(error.localizedDescription)"
         alert.addButton(withTitle: "Keep Working")
         alert.addButton(withTitle: "Quit Anyway")
         alert.beginSheetModal(for: window) { [weak self] response in
@@ -207,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 if response.statusCode != 200 {
                     result = .failure(TerminationGuardError.httpStatus(response.statusCode))
                 } else if let data, let activity = try? JSONDecoder().decode(ActivityEnvelope.self, from: data) {
-                    result = .success(Set(activity.activities.filter { $0.status == "running" }.map(\.runId)))
+                    result = .success(Set(activity.activities.map(\.runId)))
                 } else {
                     result = .failure(TerminationGuardError.invalidResponse)
                 }
@@ -232,7 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         // Close hides the workspace; it does not discard source, unload WebKit,
-        // close the daemon pipe, or terminate active pi tasks.
+        // close the daemon pipe, or end open agents.
         sender.orderOut(nil)
         activity?.updateVisibility()
         return false
@@ -258,10 +258,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private func openDestination(_ project: String, _ conversation: String?) {
         showWorkspace()
         var query = URLComponents()
-        query.queryItems = [URLQueryItem(name: "conversation", value: conversation ?? ""), URLQueryItem(name: "activity", value: "1")]
+        query.queryItems = [URLQueryItem(name: "conversation", value: conversation ?? "")]
         let route = "project/" + project + "?" + (query.percentEncodedQuery ?? "")
         guard let json = try? JSONSerialization.data(withJSONObject: route, options: .fragmentsAllowed), let literal = String(data: json, encoding: .utf8) else { return }
-        webView.evaluateJavaScript("location.hash = " + literal + "; requestAnimationFrame(() => window.dispatchEvent(new Event('pidesigner:show-activity')))")
+        webView.evaluateJavaScript("location.hash = " + literal)
     }
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         // Generated prototypes must never request permissions or manipulate the

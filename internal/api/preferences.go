@@ -5,12 +5,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
+
+	"github.com/akki/pidesigner/internal/agents"
 )
 
 type preferences struct {
-	Model    string `json:"model"`
-	Thinking string `json:"thinking"`
+	// Agent is an id from internal/agents, or "" to pick an installed one.
+	Agent string `json:"agent"`
 }
 
 // Keep preferences in the workspace, not origin-scoped localStorage: the Mac
@@ -22,25 +23,14 @@ func (s *Server) handlePreferences(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, p)
 		return
 	}
+	// Fields the client leaves out keep their saved value.
 	if err := decodeBody(r, &p); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if len(p.Model) > 200 || strings.ContainsAny(p.Model, "\n\r\x00") {
-		writeErr(w, http.StatusBadRequest, "Enter a valid pi model reference")
+	if _, ok := agents.Lookup(p.Agent); !ok && p.Agent != "" {
+		writeErr(w, http.StatusBadRequest, "Unknown agent")
 		return
-	}
-	switch p.Thinking {
-	case "off", "minimal", "low", "medium", "high", "xhigh", "max":
-	default:
-		writeErr(w, http.StatusBadRequest, "Unknown thinking level")
-		return
-	}
-	if p.Model != "" {
-		if err := s.validatePreferences(r.Context(), p); err != nil {
-			writeErr(w, http.StatusBadRequest, err.Error())
-			return
-		}
 	}
 	b, _ := json.Marshal(p)
 	// Atomic replacement so a force-quit can't leave a partial settings file.

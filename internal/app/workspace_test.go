@@ -82,16 +82,16 @@ func TestWorkspaceCatalogPreferencesAndNativeDiscovery(t *testing.T) {
 		t.Fatalf("MCP must follow native port: %v", args)
 	}
 
-	preferences := map[string]string{"model": "", "thinking": "high"}
+	preferences := map[string]string{"agent": "omp"}
 	if requestJSON(t, a.URL, "PUT", "/api/preferences", preferences, nil) != 200 {
 		t.Fatal("save preferences")
 	}
 	var saved map[string]string
-	if requestJSON(t, a.URL, "GET", "/api/preferences", nil, &saved) != 200 || saved["thinking"] != "high" || saved["model"] != "" {
+	if requestJSON(t, a.URL, "GET", "/api/preferences", nil, &saved) != 200 || saved["agent"] != "omp" {
 		t.Fatalf("preferences not retained: %v", saved)
 	}
-	if requestJSON(t, a.URL, "PUT", "/api/preferences", map[string]string{"thinking": "unknown"}, nil) != 400 {
-		t.Fatal("invalid thinking level accepted")
+	if requestJSON(t, a.URL, "PUT", "/api/preferences", map[string]string{"agent": "unknown"}, nil) != 400 {
+		t.Fatal("unknown agent accepted")
 	}
 	var doc map[string]string
 	if requestJSON(t, a.URL, "GET", "/api/skills/test/document", nil, &doc) != 200 || !strings.Contains(doc["content"], "Workflow") {
@@ -120,7 +120,7 @@ func TestWorkspaceCatalogPreferencesAndNativeDiscovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	requestJSON(t, a.URL, "GET", "/api/preferences", nil, &saved)
-	if saved["thinking"] != "high" {
+	if saved["agent"] != "omp" {
 		t.Fatal("preferences lost across daemon restart")
 	}
 }
@@ -150,11 +150,5 @@ func TestProjectControlsPersistWithoutRunningAnAgent(t *testing.T) {
 	}
 	if requestJSON(t, a.URL, "PATCH", path, map[string]string{"name": "Name", "designSystemId": "not-a-system"}, nil) != 400 {
 		t.Fatal("invalid design system accepted")
-	}
-	var runs struct {
-		Runs []any `json:"runs"`
-	}
-	if requestJSON(t, a.URL, "GET", path+"/runs", nil, &runs) != 200 || runs.Runs == nil || len(runs.Runs) != 0 {
-		t.Fatal("empty run list must be an array")
 	}
 }

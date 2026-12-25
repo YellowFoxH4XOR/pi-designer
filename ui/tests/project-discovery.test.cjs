@@ -38,7 +38,7 @@ function discoveryHarness() {
       throw new Error(`Unexpected import: ${name}`);
     },
   });
-  exports.useRuns(() => {}, async () => {
+  exports.useActivity(async () => {
     refreshes++;
     if (refreshError) throw new Error('Project list temporarily unavailable');
   });

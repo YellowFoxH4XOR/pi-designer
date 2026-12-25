@@ -31,7 +31,7 @@ func TestDeleteProjectReservesSlugUntilAllFilesAreRemoved(t *testing.T) {
 	}
 	// A NUL path reliably fails on all supported filesystems, without requiring
 	// permission assumptions or racing a large directory traversal.
-	runner := NewRunner(st, nil, "", nil, RunnerConfig{RenderDir: filepath.Join(root, "invalid\x00renders")})
+	runner := NewRunner(st, nil, nil, RunnerConfig{RenderDir: filepath.Join(root, "invalid\x00renders")})
 	if err := runner.DeleteProject(proj); err == nil {
 		t.Fatal("cleanup unexpectedly accepted an invalid directory")
 	}

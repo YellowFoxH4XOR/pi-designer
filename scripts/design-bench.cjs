@@ -57,7 +57,7 @@ const runPi = (args, cwd) => new Promise((resolve, reject) => {
   await fs.mkdir(out, { recursive: true });
   const data = from ? path.resolve(from) : await fs.mkdtemp(path.join(os.tmpdir(), 'pi-bench-'));
   console.log(`data: ${data}`);
-  const child = spawn(daemon, ['--port', '0', '--print-url', '--data', data, '--content', path.join(root, 'content'), '--ui', path.join(root, 'ui/dist')], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PIDESIGNER_JURY_MODEL: judge } });
+  const child = spawn(daemon, ['--port', '0', '--print-url', '--data', data, '--content', path.join(root, 'content'), '--ui', path.join(root, 'ui/dist')], { stdio: ['ignore', 'pipe', 'pipe'] });
   // Drain stderr so a verbose daemon cannot block on a full pipe.
   child.stderr.on('data', c => process.stderr.write(c));
   const base = await new Promise((resolve, reject) => {
@@ -81,7 +81,7 @@ const runPi = (args, cwd) => new Promise((resolve, reject) => {
         const projectDir = path.join(data, 'projects', brief.id);
         if (!from) {
         const { project, conversationId } = await api('/api/projects', { name: brief.id, skillId: brief.skill });
-        const { runId } = await api(`/api/projects/${project.id}/chat`, { conversationId, prompt: brief.prompt, model, thinking, skipDiscovery: true, viewport: brief.viewport });
+        const { runId } = await api(`/api/projects/${project.id}/chat`, { conversationId, prompt: brief.prompt, model, thinking, viewport: brief.viewport });
         result.projectId = project.id;
         result.runId = runId;
         await fs.writeFile(path.join(out, 'report.json'), JSON.stringify({ model, judge, thinking, results: [...results, result] }, null, 2));
@@ -96,7 +96,6 @@ const runPi = (args, cwd) => new Promise((resolve, reject) => {
         result.status = runState.status; result.error = runState.error;
         result.minutes = +((Date.now() - started) / 60000).toFixed(1);
         result.tools = activity.tools.map(t => t.tool);
-        result.critiques = runState.critiques || [];
         const { project: p } = await api(`/api/projects/${project.id}`);
         result.entry = p.entryFile || 'index.html';
         }
@@ -142,8 +141,7 @@ const runPi = (args, cwd) => new Promise((resolve, reject) => {
 <style>body{font:14px/1.5 -apple-system,sans-serif;margin:32px;background:#f4f5f7;color:#24272e}h1{font-weight:600}section{background:#fff;border:1px solid #dce0e6;border-radius:12px;padding:20px;margin:0 0 20px}.shots{display:flex;gap:10px;overflow-x:auto}.shots img{height:320px;border:1px solid #dce0e6;border-radius:6px}.score{font-size:28px;font-weight:600}small{color:#626873}</style>
 <h1>Design benchmark</h1><p>Generator <b>${esc(model)}</b> · judge <b>${esc(judge)}</b> · mean <b>${mean ?? '—'}</b>/10 (Design 40 · Usability 30 · Creativity 20 · Content 10)</p>
 ${results.map(r => `<section><h2>${esc(r.id)} <span class="score">${r.overall ?? '—'}</span></h2><p>${esc(r.prompt)}</p>
-${r.scores ? `<p><small>design ${r.scores.design} · usability ${r.scores.usability} · creativity ${r.scores.creativity} · content ${r.scores.content} · ${r.minutes} min · critique rounds ${esc(JSON.stringify((r.critiques || []).map(c => ({ round: c.round, panel: c.selfComposite ?? c.composite, jury: c.jury?.overall, decision: c.decision }))))}</small></p><p><b>${esc(r.verdict)}</b></p><ul>${(r.issues || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : `<p>${esc(r.error)}</p>`}
-${r.critiques?.length ? `<details><summary>Per-round jury feedback</summary>${r.critiques.map(c => `<h3>Round ${esc(c.round)} · ${esc(c.decision)}</h3><p>Panel ${esc(c.selfComposite ?? c.composite)} · jury ${esc(c.jury?.overall ?? 'unavailable')}</p><p>${esc(c.jury?.verdict)}</p><ul>${(c.jury?.issues || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
+${r.scores ? `<p><small>design ${r.scores.design} · usability ${r.scores.usability} · creativity ${r.scores.creativity} · content ${r.scores.content} · ${r.minutes} min</small></p><p><b>${esc(r.verdict)}</b></p><ul>${(r.issues || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : `<p>${esc(r.error)}</p>`}
 <div class="shots">${(r.shots || []).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div></section>`).join('')}`);
   console.log(`\nMean ${mean ?? '—'}/10 over ${scored.length}/${results.length} briefs\n${path.join(out, 'index.html')}`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -21,6 +21,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -55,7 +56,12 @@ type server struct {
 	daemon    string
 	discovery string
 	http      *http.Client
-	out       *bufio.Writer
+
+	outMu sync.Mutex // serializes responses from concurrent tool calls
+	out   *bufio.Writer
+
+	mu    sync.Mutex
+	calls map[string]context.CancelFunc // in-flight tool calls by request id
 }
 
 func main() {
@@ -91,13 +97,21 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// serve reads newline-delimited JSON-RPC messages from stdin.
+// serve reads newline-delimited JSON-RPC messages from stdin. Tool calls run
+// off the read loop so a slow render cannot block pings, other calls, or
+// its own cancellation; calls still in flight at EOF finish before it returns.
 func (s *server) serve(ctx context.Context) error {
 	in := bufio.NewReaderSize(os.Stdin, 1<<20)
+	var inflight sync.WaitGroup
+	defer inflight.Wait()
 	for {
 		line, err := readLine(in)
 		if len(line) > 0 {
-			s.handle(ctx, line)
+			if isToolCall(line) {
+				inflight.Go(func() { s.handle(ctx, line) })
+			} else {
+				s.handle(ctx, line)
+			}
 		}
 		if err != nil {
 			if err == io.EOF {
@@ -105,6 +119,29 @@ func (s *server) serve(ctx context.Context) error {
 			}
 			return err
 		}
+	}
+}
+
+func isToolCall(line []byte) bool {
+	var req struct {
+		Method string `json:"method"`
+	}
+	return json.Unmarshal(line, &req) == nil && req.Method == "tools/call"
+}
+
+// cancelCall stops the in-flight tool call a notifications/cancelled names.
+func (s *server) cancelCall(req rpcRequest) {
+	var p struct {
+		RequestID json.RawMessage `json:"requestId"`
+	}
+	if json.Unmarshal(req.Params, &p) != nil {
+		return
+	}
+	s.mu.Lock()
+	cancel := s.calls[string(p.RequestID)]
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
 	}
 }
 
@@ -142,13 +179,14 @@ func (s *server) handle(ctx context.Context, line []byte) {
 			"capabilities": map[string]any{
 				"tools":     map[string]any{"listChanged": false},
 				"resources": map[string]any{"subscribe": false, "listChanged": false},
+				"prompts":   map[string]any{"listChanged": false},
 			},
-			"serverInfo": map[string]any{"name": serverName, "version": serverVersion},
-			"instructions": "pidesigner exposes a local-first design workspace. " +
-				"Use list_design_systems + the design-system resources for brand context, " +
-				"write_file for surgical edits, and start_run to delegate a full design to the pi agent.",
+			"serverInfo":   map[string]any{"name": serverName, "version": serverVersion},
+			"instructions": serverInstructions,
 		})
-	case "notifications/initialized", "notifications/cancelled":
+	case "notifications/cancelled":
+		s.cancelCall(req)
+	case "notifications/initialized":
 		// No response for notifications.
 	case "ping":
 		s.respond(req, map[string]any{})
@@ -160,6 +198,10 @@ func (s *server) handle(ctx context.Context, line []byte) {
 		s.respond(req, map[string]any{"resources": s.resources(ctx)})
 	case "resources/read":
 		s.readResource(ctx, req)
+	case "prompts/list":
+		s.respond(req, map[string]any{"prompts": promptDefinitions()})
+	case "prompts/get":
+		s.getPrompt(req)
 	default:
 		if !isNotification {
 			s.write(rpcResponse{JSONRPC: "2.0", ID: req.ID, Error: &rpcError{Code: -32601, Message: "method not found: " + req.Method}})
@@ -174,253 +216,16 @@ func (s *server) respond(req rpcRequest, result any) {
 	s.write(rpcResponse{JSONRPC: "2.0", ID: req.ID, Result: result})
 }
 
-func (s *server) write(resp rpcResponse) {
+func (s *server) write(resp any) {
 	b, err := json.Marshal(resp)
 	if err != nil {
 		return
 	}
+	s.outMu.Lock()
+	defer s.outMu.Unlock()
 	_, _ = s.out.Write(b)
 	_ = s.out.WriteByte('\n')
 	_ = s.out.Flush()
-}
-
-// --------------------------------------------------------------- tool layer
-
-type toolDef struct {
-	Name        string         `json:"name"`
-	Description string         `json:"description"`
-	InputSchema map[string]any `json:"inputSchema"`
-}
-
-func toolDefinitions() []toolDef {
-	projArg := map[string]any{
-		"type":        "string",
-		"description": "Project id or name substring. Optional: defaults to the active project.",
-	}
-	return []toolDef{
-		{
-			Name:        "list_projects",
-			Description: "List the available design projects.",
-			InputSchema: objectSchema(nil),
-		},
-		{
-			Name:        "get_project",
-			Description: "Get a project's metadata, including its design system and entry file.",
-			InputSchema: objectSchema(map[string]any{"project": projArg}),
-		},
-		{
-			Name:        "list_files",
-			Description: "List the files in a project.",
-			InputSchema: objectSchema(map[string]any{"project": projArg}),
-		},
-		{
-			Name:        "get_file",
-			Description: "Read one project file by relative path.",
-			InputSchema: objectSchema(map[string]any{
-				"project": projArg,
-				"path":    map[string]any{"type": "string", "description": "Project-relative file path."},
-			}),
-		},
-		{
-			Name:        "get_artifact",
-			Description: "Get the artifact entry file plus every sibling asset it references, in one call. Prefer this over multiple get_file calls. Each files[path] value is an object with encoding (utf-8 or base64), content (text or base64-encoded bytes), and mimeType.",
-			InputSchema: objectSchema(map[string]any{
-				"project": projArg,
-				"entry":   map[string]any{"type": "string", "description": "Entry file. Optional: defaults to the project's entry file."},
-			}),
-		},
-		{
-			Name:        "search_files",
-			Description: "Find project files whose contents match a query (regex or literal).",
-			InputSchema: objectSchema(map[string]any{
-				"project": projArg,
-				"query":   map[string]any{"type": "string", "description": "Search query."},
-				"limit":   map[string]any{"type": "integer", "description": "Optional maximum number of results (default 100)."},
-			}),
-		},
-		{
-			Name:        "write_file",
-			Description: "Create or overwrite a project file. Use this for surgical edits to an existing design.",
-			InputSchema: objectSchema(map[string]any{
-				"project": projArg,
-				"path":    map[string]any{"type": "string", "description": "Project-relative file path."},
-				"content": map[string]any{"type": "string", "description": "Full file content."},
-			}),
-		},
-		{
-			Name:        "delete_file",
-			Description: "Delete a project file.",
-			InputSchema: objectSchema(map[string]any{
-				"project": projArg,
-				"path":    map[string]any{"type": "string", "description": "Project-relative file path."},
-			}),
-		},
-		{
-			Name:        "list_models",
-			Description: "List models configured in the installed pi, including exact provider/id values. Credentials remain with pi.",
-			InputSchema: objectSchema(nil),
-		},
-		{
-			Name:        "list_skills",
-			Description: "List the available design skills (prototype, motion design, website clone, ...).",
-			InputSchema: objectSchema(nil),
-		},
-		{
-			Name:        "list_design_systems",
-			Description: "List the available design systems (brand packages).",
-			InputSchema: objectSchema(nil),
-		},
-		{
-			Name:        "start_run",
-			Description: "Delegate a design task to the pi agent running in the project directory. Returns a run id; poll get_run. Prefer this for full generation.",
-			InputSchema: objectSchema(map[string]any{
-				"project":        projArg,
-				"prompt":         map[string]any{"type": "string", "description": "The design brief."},
-				"conversationId": map[string]any{"type": "string", "description": "Conversation to append the turn to."},
-				"designSystemId": map[string]any{"type": "string", "description": "Design system to apply."},
-				"skillId":        map[string]any{"type": "string", "description": "Skill to load (web-prototype, motion-design, web-clone, ...)."},
-				"model":          map[string]any{"type": "string", "description": "Exact provider/model id from list_models. Omit to use the model saved in πDesigner."},
-			}),
-		},
-		{
-			Name:        "get_run",
-			Description: "Get a run's status.",
-			InputSchema: objectSchema(map[string]any{
-				"runId": map[string]any{"type": "string", "description": "Run id from start_run."},
-			}),
-		},
-		{
-			Name:        "cancel_run",
-			Description: "Cancel an in-flight run.",
-			InputSchema: objectSchema(map[string]any{
-				"runId": map[string]any{"type": "string", "description": "Run id from start_run."},
-			}),
-		},
-	}
-}
-
-func objectSchema(props map[string]any) map[string]any {
-	if props == nil {
-		props = map[string]any{}
-	}
-	return map[string]any{
-		"type":       "object",
-		"properties": props,
-	}
-}
-
-type toolCallParams struct {
-	Name      string          `json:"name"`
-	Arguments json.RawMessage `json:"arguments"`
-}
-
-func (s *server) callTool(ctx context.Context, req rpcRequest) {
-	var p toolCallParams
-	if err := json.Unmarshal(req.Params, &p); err != nil {
-		s.respond(req, toolError("invalid tool call params: "+err.Error()))
-		return
-	}
-	args := map[string]any{}
-	if len(p.Arguments) > 0 {
-		if err := json.Unmarshal(p.Arguments, &args); err != nil {
-			s.respond(req, toolError("invalid tool arguments: "+err.Error()))
-			return
-		}
-	}
-
-	projectRef := strings.TrimSpace(argStr(args, "project"))
-	if projectRef == "" {
-		projectRef = "@active"
-	}
-	projectURL := "/api/projects/" + url.PathEscape(projectRef)
-	switch p.Name {
-	case "list_projects":
-		s.proxy(ctx, req, http.MethodGet, "/api/projects", nil)
-	case "get_project":
-		s.proxy(ctx, req, http.MethodGet, projectURL, nil)
-	case "list_files":
-		s.proxy(ctx, req, http.MethodGet, projectURL+"/files", nil)
-	case "get_file":
-		s.proxy(ctx, req, http.MethodGet, projectURL+"/file?path="+url.QueryEscape(argStr(args, "path")), nil)
-	case "get_artifact":
-		s.proxy(ctx, req, http.MethodGet, projectURL+"/artifact?entry="+url.QueryEscape(argStr(args, "entry")), nil)
-	case "search_files":
-		path := projectURL + "/search?q=" + url.QueryEscape(argStr(args, "query"))
-		if rawLimit, provided := args["limit"]; provided {
-			limit, ok := integerArg(rawLimit)
-			if !ok {
-				s.respond(req, toolError("search_files limit must be an integer"))
-				return
-			}
-			path += "&limit=" + strconv.Itoa(limit)
-		}
-		s.proxy(ctx, req, http.MethodGet, path, nil)
-	case "write_file":
-		s.proxy(ctx, req, http.MethodPut, projectURL+"/file", map[string]any{
-			"path": argStr(args, "path"), "content": argStr(args, "content"),
-		})
-	case "delete_file":
-		s.proxy(ctx, req, http.MethodDelete, projectURL+"/file?path="+url.QueryEscape(argStr(args, "path")), nil)
-	case "list_models":
-		s.proxy(ctx, req, http.MethodGet, "/api/models", nil)
-	case "list_skills":
-		s.proxy(ctx, req, http.MethodGet, "/api/skills", nil)
-	case "list_design_systems":
-		s.proxy(ctx, req, http.MethodGet, "/api/design-systems", nil)
-	case "start_run":
-		s.proxy(ctx, req, http.MethodPost, projectURL+"/chat", map[string]any{
-			"prompt":         argStr(args, "prompt"),
-			"conversationId": argStr(args, "conversationId"),
-			"designSystemId": argStr(args, "designSystemId"),
-			"skillId":        argStr(args, "skillId"),
-			"model":          argStr(args, "model"),
-			// Editors cannot answer πDesigner's question forms.
-			"skipDiscovery": true,
-		})
-	case "get_run":
-		s.proxy(ctx, req, http.MethodGet, "/api/runs/"+argStr(args, "runId"), nil)
-	case "cancel_run":
-		s.proxy(ctx, req, http.MethodPost, "/api/runs/"+argStr(args, "runId")+"/cancel", nil)
-	default:
-		s.respond(req, toolError("unknown tool: "+p.Name))
-	}
-}
-
-// proxy forwards a call to the daemon and returns the body as a text result.
-func (s *server) proxy(ctx context.Context, req rpcRequest, method, path string, body any) {
-	var reader io.Reader
-	if body != nil {
-		b, err := json.Marshal(body)
-		if err != nil {
-			s.respond(req, toolError(err.Error()))
-			return
-		}
-		reader = bytes.NewReader(b)
-	}
-	httpReq, err := http.NewRequestWithContext(ctx, method, s.baseURL()+path, reader)
-	if err != nil {
-		s.respond(req, toolError(err.Error()))
-		return
-	}
-	if body != nil {
-		httpReq.Header.Set("Content-Type", "application/json")
-	}
-	resp, err := s.http.Do(httpReq)
-	if err != nil {
-		s.respond(req, toolError("daemon unreachable at "+s.baseURL()+": "+err.Error()))
-		return
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
-
-	if resp.StatusCode >= 400 {
-		s.respond(req, toolError(fmt.Sprintf("daemon returned %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))))
-		return
-	}
-	s.respond(req, map[string]any{
-		"content": []map[string]any{{"type": "text", "text": string(raw)}},
-		"isError": false,
-	})
 }
 
 func toolError(msg string) map[string]any {

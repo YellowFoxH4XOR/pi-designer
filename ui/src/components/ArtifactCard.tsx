@@ -19,12 +19,3 @@ export function ArtifactCard({ version, latest, active, onOpen }: {
     <span class="artifact-card-open">{active ? 'Showing' : 'Open'}<Icon name="chevron" size={13}/></span>
   </button>;
 }
-
-/** While pi is working, the card shows the artifact being built. */
-export function ArtifactCardLive({ entry, onOpen }: { entry?: string; onOpen: () => void }) {
-  return <button type="button" class="artifact-card live" onClick={onOpen} aria-label="Show the design pi is building">
-    <span class="artifact-card-icon"><Icon name="web" size={18}/></span>
-    <span class="artifact-card-text"><strong>{entry || 'New design'}</strong><small>Building<span class="working-indicator"><i/><i/><i/></span></small></span>
-    <span class="artifact-card-open">Watch<Icon name="chevron" size={13}/></span>
-  </button>;
-}

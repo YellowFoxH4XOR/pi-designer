@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { DesignSystem, Project } from '../api';
 import { Composer } from '../components/Composer';
+import { useAgents } from '../agent-context';
 import { Icon } from '../components/Icon';
 import { relativeDate } from '../components/common';
 import { workflows, type Frame } from '../state';
@@ -16,6 +17,7 @@ export function Home({ systems, systemId, setSystemId, skillId, setSkillId, fram
   onSystem: () => void; onStart: (prompt: string) => Promise<void>; busy: boolean;
   projects: Project[]; onProject: (id: string) => void; onProjects: () => void; error?: string;
 }) {
+  const { selected: agent } = useAgents();
   const [prompt, setPrompt] = useState('');
   const [url, setURL] = useState('');
   const [urlError, setURLError] = useState('');
@@ -34,7 +36,7 @@ export function Home({ systems, systemId, setSystemId, skillId, setSkillId, fram
       <div class="workflow-choices" aria-label="Design workflow">{workflows.map((w) => <button key={w.id} class={`workflow-choice ${skillId === w.id ? 'selected' : ''}`} aria-pressed={skillId === w.id} onClick={() => setSkillId(w.id)} title={w.description}><Icon name={w.icon} size={17}/>{w.name}</button>)}</div>
       <Composer value={prompt} onChange={setPrompt} onSubmit={submit} busy={busy} disabled={busy} systemName={selected?.name} onSystem={onSystem} frame={frame} onFrame={setFrame}/>
       {skillId === 'web-clone' && <div class="clone-source"><label for="clone-url"><Icon name="clone" size={17}/>Reference website</label><input id="clone-url" type="url" value={url} onInput={(e) => setURL(e.currentTarget.value)} placeholder="https://example.com" aria-invalid={!!urlError}/>{urlError && <p class="field-error" role="alert">{urlError}</p>}</div>}
-      <div class="home-composer-caption"><p class="home-caption"><Icon name="desktop" size={13}/>Built on your Mac. Powered by your pi agent.</p><span class="composer-shortcut"><kbd>⌘</kbd><kbd>↵</kbd> to create</span></div>
+      <div class="home-composer-caption"><p class="home-caption"><Icon name="desktop" size={13}/>Built on your Mac. Powered by {agent?.name || 'your agent'}.</p><span class="composer-shortcut"><kbd>⌘</kbd><kbd>↵</kbd> to create</span></div>
       {error && <p class="inline-error" role="alert">{error}</p>}
     </section>
 

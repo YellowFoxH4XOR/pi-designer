@@ -22,12 +22,10 @@ function send(action: string, preferences?: Partial<Preferences>) {
 }
 export function NativePreferences() {
   const [settings, setSettings] = useState<Preferences | null>(null);
-  const [waiting, setWaiting] = useState(false);
   const native = !!window.__pidesignerNative;
   useEffect(() => {
     const receive = (e: Event) => {
       setSettings((e as CustomEvent<Preferences>).detail);
-      setWaiting(false);
     };
     window.addEventListener("pidesigner:native-settings", receive);
     if (native) send("getSettings");
@@ -35,20 +33,15 @@ export function NativePreferences() {
       window.removeEventListener("pidesigner:native-settings", receive);
   }, [native]);
   const labels: [keyof Omit<Preferences, "authorization">, string][] = [
-    ["notch", "Show notch activity when the workspace is in the background"],
-    ["completed", "Notify when a task finishes"],
-    ["attention", "Notify when pi needs my answer"],
-    ["failure", "Notify when a run fails"],
-    ["sound", "Play notification sounds"],
-    ["previews", "Include project names in notifications"],
+    ["notch", "Show open agents in the notch when the workspace is in the background"],
   ];
   return (
     <section class="settings-section">
       <div class="settings-section-heading">
-        <h2>Mac activity & notifications</h2>
+        <h2>Mac activity</h2>
         <p>
-          Close or minimize the window without stopping your work. Quit stops
-          active tasks.
+          Close or minimize the window without stopping your agents. Quit closes
+          their terminals.
         </p>
       </div>
       {!native ? (
@@ -57,31 +50,10 @@ export function NativePreferences() {
         </p>
       ) : !settings ? (
         <p class="native-permission" role="status">
-          Reading Mac notification preferences…
+          Reading Mac preferences…
         </p>
       ) : (
         <div class="native-preferences">
-          <p class="native-permission">
-            {settings.authorization === "authorized"
-              ? "macOS notifications are allowed."
-              : settings.authorization === "denied"
-                ? "Notifications are blocked. Allow πDesigner in macOS System Settings → Notifications."
-                : "Allow notifications to hear when your work finishes or needs attention."}
-          </p>
-          {settings.authorization === "notDetermined" && (
-            <div>
-              <button
-                class="button secondary"
-                disabled={waiting}
-                onClick={() => {
-                  setWaiting(true);
-                  send("requestNotifications");
-                }}
-              >
-                {waiting ? "Waiting for macOS…" : "Enable Mac notifications"}
-              </button>
-            </div>
-          )}
           {labels.map(([key, label]) => (
             <label key={key}>
               <input
@@ -98,8 +70,7 @@ export function NativePreferences() {
           ))}
           <p class="native-permission">
             The menu bar always provides access. The notch panel stays below the
-            camera/menu bar and appears only while work is active or needs
-            attention. Notification previews are private by default.
+            camera/menu bar and appears only while an agent is open.
           </p>
         </div>
       )}
