@@ -22,7 +22,7 @@ Go daemon, SQLite projects, Preact UI, the chosen agent CLI in a pseudo-terminal
 
 ## Capabilities and Constraints
 
-- Prototypes, interface motion, and website-clone workflows.
+- Prototypes, complete application prototypes (web, iPhone, Android, Mac), interface motion, slide decks, and website-clone workflows. Application prototypes are working React apps that follow each platform's conventions, not compiled native apps.
 - Free, unnotarized Apple silicon DMGs through the public GitHub Releases page. Ad-hoc signing only: no paid Apple account, Developer ID certificate or notarization. Settings offers a manual-download fallback. Optional free Sparkle signing keys can enable verified automatic updates later; without keys, automatic installation stays disabled. Automatic checking and download/install-on-quit remain user-controlled when configured.
 - Preserve the complete bundled design-system catalog, skills, existing project files, and MCP integration.
 - The user's installed agent CLIs are the only generation engines: pi, Claude Code, Codex, Antigravity, GitHub Copilot, omp and opencode, all in a terminal. There is no built-in chat. Models and credentials remain with each CLI.

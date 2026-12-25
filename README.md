@@ -11,7 +11,7 @@ Describe an interface, choose a design system, and refine real project files in 
 open build/πDesigner.app
 ```
 
-Build prerequisites: Xcode Command Line Tools, Go at the version declared in `go.mod` or newer, and Node/npm for building the embedded interface. At least one supported agent CLI must be installed separately and signed in; **Settings → Agent** lists the ones found, with an install command for the rest. πDesigner looks for them through your login shell's `PATH`, so a Finder launch finds the same CLIs your terminal does.
+Build prerequisites: Xcode Command Line Tools, Go at the version declared in `go.mod` or newer, and Node/npm for building the embedded interface. At least one supported agent CLI must be installed separately and signed in; **Settings → Agent** lists the ones found, with an install command for the rest. New designs are React projects, so Node and npm must also be on your `PATH` when you use the app; without them the agent falls back to one self-contained HTML page. πDesigner looks for them through your login shell's `PATH`, so a Finder launch finds the same CLIs your terminal does.
 
 The app targets Apple Silicon, macOS 13 or later. Download the **free, unnotarized DMG** from [GitHub Releases](https://github.com/YellowFoxH4XOR/pi-designer/releases/latest). Drag πDesigner into Applications. macOS may block the first launch; if you trust this release, use **System Settings → Privacy & Security → Open Anyway** after trying to open it. Do not disable Gatekeeper globally. Builds are ad-hoc signed, not Developer ID signed or notarized by Apple.
 
@@ -27,17 +27,38 @@ This replaces `/Applications/πDesigner.app`. It does not modify your agents' or
 
 ## The workspace
 
-- **Home:** a prompt-first composer, prototype/motion/slide-deck/website-clone workflows, device target, and design-system selection.
+- **Home:** a prompt-first composer with eight workflows (Prototype, Web app, iPhone app, Android app, Mac app, Motion design, Slide deck and Website clone), device target, and design-system selection. An app workflow sets the matching preview size.
 - **Projects:** searchable local projects, recent work, and persistent conversations.
 - **Design systems:** the complete bundled catalog, category/search filters, actual guidelines, CSS tokens, and component fixtures. Grid specimens are illustrative; inspect a system for its exact content.
 - **Skills:** inspect the installed workflow instructions and choose one for a new project.
 - **Studio:** the agent's terminal on the left; Preview/Code and the artifact on the right. Type in the terminal or send from the composer. **History** keeps the prompts you sent from πDesigner. Edit and save source files, rename a project, change its design system, or start another conversation.
-- **Refine an element:** in the live preview choose **Refine**, then click an element (or Tab to a control and press Enter). Its file, viewport and element location attach to the composer. Add your instruction and send; Escape cancels picking.
+- **Refine elements:** in the live preview choose **Refine**, then click up to nine elements (or Tab to a control and press Enter); pick one again to remove it. They are numbered in the preview and above the composer, so an instruction can say "make 1 bigger and match 2 to 3". Each one's file, viewport and location go with your message; in a React app that is the source file and line that created it. **Done**, Escape or typing in the composer ends picking.
 - **Export:** choose **Current files → Export current project** for a ZIP of saved source and assets, including manual edits. Select a numbered version to download that snapshot instead. Live exports omit hidden files, dependency trees and caches; non-portable files such as symlinks are reported rather than silently followed. Save draft edits and let the agent finish before exporting current files.
 - **Agent picker:** click the agent in Home or Studio to choose which installed CLI builds the next design. Models, thinking levels and sign-in belong to the CLI: change them in its terminal.
 - **Settings:** the installed agents and how to add others, local project path, the MCP configuration for your editor, and design references that sync automatically with Sync now and Restore previous. πDesigner never reads or stores model credentials.
 
 Prototype preview sizes are 1440×900 (web), 1280×800 (desktop), and 390×844 (mobile). The iframe retains that real CSS viewport and scales to the canvas. CSS-only edits update in place; structural changes reload the preview.
+
+A React project is previewed live through its own Vite dev server, which πDesigner starts and stops itself, so edits appear without a rebuild. πDesigner also builds the project before it saves a version, exports or renders, so those always hold the finished page.
+
+## Building applications
+
+Choose an app workflow on Home, or stay on Prototype and name the platform in your brief; the agent then picks the workflow itself.
+
+| Workflow | What it follows |
+|---|---|
+| **Web app** | Navigation, lists, detail views, forms and settings, with patterns for 12 kinds of product such as dashboards, boards, CRM, inbox, store and editor |
+| **iPhone app** | iOS conventions: tab bar, push navigation, sheets, large titles, 44pt targets |
+| **Android app** | Material 3: navigation bar, app bars, floating action button, snackbars, 48dp targets |
+| **Mac app** | macOS conventions: sidebar, toolbar, keyboard shortcuts, multi-selection, context menus, undo |
+
+The agent is asked for whole journeys rather than single screens: data you can create, edit and delete, empty, loading and error states, and no controls that do nothing.
+
+What to expect:
+
+- **They are working React prototypes, not installable apps.** Nothing is compiled for the App Store, Google Play or macOS.
+- **There is no server.** Sign-in, payments and other people's activity are simulated.
+- **Saved data resets when the preview reloads.** The preview sandbox blocks browser storage. The starter's `useStoredState` falls back to memory there and saves normally when the exported page is opened in a browser.
 
 The Mac app supports desktop content windows from 900×620 upward. There is no phone/tablet application or hosted browser product.
 
@@ -46,9 +67,9 @@ The Mac app supports desktop content windows from 900×620 upward. There is no p
 πDesigner gives every agent the same instructions, written to `<project>/.pidesigner/instructions.md`. They ask for a fast build: brief in, prototype out. There are no clarifying questions, no reference study, no design-source selection, no concept comparison and no critique or jury loop.
 
 1. **Build immediately.** The agent plans three to five short steps and reads the active skill's required template files. Every brief is treated as complete: unspecified details get sensible defaults, stated in the summary.
-2. **Compose silently, write once.** The agent decides hierarchy and the primary interaction without a written plan, then writes a complete self-contained `index.html` in one `write`: real copy, the selected design system's tokens bound to `:root`, working at 390px. The general-purpose `web-prototype` seed is a minimal document baseline: no required hero, serif display face, feature grid, CTA sequence, or closed section menu. Explicit reference matches and intentionally selected fixed-format workflows retain their structure.
-3. **Look once.** The bundled WebKit renderer screenshots the page and reports measured overflow, script errors and broken images. pi calls it through the `render_preview` tool; the other CLIs run the renderer as a command. The agent fixes only P0 failures (overflow, script errors, broken images, clipped text).
-4. **Deliver.** A short summary in the terminal. πDesigner saves a version whenever the files change and settle, and when the terminal closes.
+2. **Compose silently, write once.** The agent decides hierarchy and the primary interaction without a written plan, then writes a complete React app in one batch: real copy, the selected design system's tokens in `src/index.css`, working at 390px. New builds start from `content/starters/react` (React, TypeScript, Vite, Tailwind, Base UI, Motion, Sonner, cmdk, NumberFlow, and small helpers for stored state and routes), which builds to one self-contained `dist/index.html`. Slide decks, website clones and existing HTML projects keep their own stack. An app workflow, or the one the agent picks from the brief, adds that platform's rules. The general-purpose `web-prototype` seed is a minimal document baseline: no required hero, serif display face, feature grid, CTA sequence, or closed section menu. Explicit reference matches and intentionally selected fixed-format workflows retain their structure.
+3. **Look once.** The agent builds and type-checks the app, then the bundled WebKit renderer screenshots the built page and reports measured overflow, script errors and broken images. pi calls it through the `render_preview` tool; the other CLIs run the renderer as a command. The agent fixes only P0 failures (build and type errors, overflow, script errors, broken images, clipped text).
+4. **Deliver.** A short summary in the terminal. πDesigner saves one version per request and keeps it up to date while the agent works; your next prompt starts a new one.
 
 Slide decks (`simple-deck`) additionally get deck discipline: keep the seed's navigation framework, one idea per slide, density limits, and computed chart bars.
 
@@ -58,11 +79,11 @@ Use a new conversation after updating generation guidance so an existing session
 
 The instructions are built in `internal/prompt`; launch arguments for each CLI are in `internal/agents`. πDesigner never disables a CLI's permission prompts. pi has none: it edits files and runs commands without asking, and there is no extra filesystem sandbox.
 
-pi starts with `--no-approve`, so project-local `.pi/` settings and extensions written into a project folder never load, and with `--no-mcp`, so none of your MCP servers start inside design sessions. Your global pi configuration is unchanged. πDesigner's own pi tools (`todo_write`, `render_preview`) live in `internal/agentext/pidesigner.ts` and load with `--extension`.
+pi starts with `--no-approve`, so project-local `.pi/` settings and extensions written into a project folder never load, and with `--no-mcp`, so none of your MCP servers start inside design sessions. Your global pi configuration is unchanged. πDesigner's own pi tools (`todo_write`, `library_docs`, `render_preview`) live in `internal/agentext/pidesigner.ts` and load with `--extension`.
 
 ## Design quality
 
-Agents are held to an Awwwards bar: a one-sentence concept, one signature moment, typography and art-directed imagery over decoration, choreographed motion, and usability intact (`content/craft/award-grade.md`). People and objects are never drawn from primitive shapes. Motion pieces expose `window.pdSeek(ms)` so the renderer can inspect key beats.
+Agents are held to an Awwwards bar: a one-sentence concept, one signature moment, typography and art-directed imagery over decoration, choreographed motion, and usability intact (`content/craft/award-grade.md`). People and objects are never drawn from primitive shapes. Every agent gets a playbook of the component libraries it builds with, plus their current documentation on disk to check before using a component: pi through `library_docs`, the other CLIs by reading the files (see `docs/design-reference-updates.md`). Motion pieces expose `window.pdSeek(ms)` so the renderer can inspect key beats.
 
 Model choice matters most: use a strong model, chosen in the agent's own terminal.
 
@@ -83,6 +104,8 @@ App display/bundle names change to πDesigner; the existing bundle identifier, `
   projects/          actual project files
   sessions/          pi session files, one directory per conversation
   renders/           previews the agent rendered, per project
+  versions/          saved versions of each project
+  knowledge/         synced design references and component documentation
   agent/             πDesigner's pi extension (rewritten at startup)
   preferences.json   the chosen agent
   runtime.json       current private loopback endpoint for MCP discovery
@@ -124,7 +147,9 @@ The app is **πDesigner**, using the Greek letter π in its name. Its independen
 
 - `PRODUCT.md`: confirmed product scope and constraints.
 - `DESIGN.md` and `.impeccable/design.json`: implemented design tokens and component rules.
-- `docs/design-review.md`: verification, critique, audit, and coverage limits.
+- `docs/design-reference-updates.md`: design references and component documentation.
+- `docs/react-apps-verification.md`: checks behind React projects, app workflows and Refine.
+- `docs/design-review.md`: the initial redesign's verification, critique and audit (historical).
 - `mac/ASSETS.md`: icon source and generation provenance.
 
 ## Developer checks
@@ -146,7 +171,7 @@ codesign --verify --deep --strict build/πDesigner.app
 The browser helper `scripts/review-ui.cjs` connects to the daemon URL in the JSON file supplied by `PIDESIGNER_REVIEW_META` (default `/tmp/pidesigner-design-review.json`). Use an isolated test daemon. The helper creates and edits its own labeled fixture; it never deletes a supplied project ID or rewrites the metadata file, leaves preferences unchanged, and restores the previous active-project selection. Its fixture remains afterward. It starts no agent and needs `playwright-core` (`PLAYWRIGHT_PACKAGE` to override) and system Chrome (`CHROME_PATH` to override).
 
 
-`scripts/port-content.sh` validates and stages a complete upstream catalog before replacement, preserving separately vendored/local skills, πDesigner's web-clone adaptations, and the locally adapted general-purpose prototype skill, seed, layouts, and checklist. Other upstream resources continue updating.
+`scripts/port-content.sh` validates and stages a complete upstream catalog before replacement, preserving separately vendored/local skills, πDesigner's web-clone adaptations, and the locally adapted general-purpose prototype skill, seed, layouts, and checklist. πDesigner's own app workflows and `content/starters` are never touched. Other upstream resources continue updating.
 
 Native WebKit snapshots can be taken without capturing the desktop or other applications:
 
@@ -178,18 +203,22 @@ cmd/pidesigner-mcp/      stateless stdio MCP bridge
 mac/Render/              pidesigner-render: offscreen WebKit renderer for render_preview
 internal/app/            daemon lifecycle and native runtime discovery
 internal/api/            project/catalog APIs and agent terminals
-internal/prompt/         design-agent prompt: charter, workflow protocol, craft rules
+internal/prompt/         design-agent prompt: charter, workflow protocol, craft, applications, libraries
 internal/agents/         supported agent CLIs: detection and launch arguments
 internal/terminal/       pseudo-terminal sessions and their WebSocket
-internal/agentext/       pi extension providing todo_write and render_preview
+internal/agentext/       pi extension providing todo_write, library_docs and render_preview
+internal/devserver/      Vite dev servers, live-preview relay and production builds
+internal/preview/        static preview, reload events and the element picker
+internal/versions/       saved versions and restore
+internal/knowledge/      synced design references and component documentation
 internal/store/          SQLite persistence
 internal/content/        design-system and skill catalog
 internal/project/        project file manager
 ui/                      embedded Preact interface
-content/                 bundled design systems, skills, templates, craft laws
+content/                 bundled design systems, skills, templates, craft laws, React starter
 scripts/                 local builds, icon generation, review helpers
 ```
 
 ## Content provenance
 
-`content/` is vendored from the local reference checkout. Package manifests retain source information; upstream licenses on individual skills are retained. `content/skills/frontend-design` is Anthropic's Apache-2.0 skill from `claude-plugins-official`, kept verbatim with its `LICENSE.txt`. The protocol text in `internal/prompt` adapts Open Design's design charter (Apache-2.0). Design-system names and brands belong to their respective owners. This repository’s local usage does not imply their endorsement or grant trademark rights.
+`content/` is vendored from the local reference checkout. Package manifests retain source information; upstream licenses on individual skills are retained. `content/skills/frontend-design` is Anthropic's Apache-2.0 skill from `claude-plugins-official`, kept verbatim with its `LICENSE.txt`. The four app workflows are πDesigner's own; their pattern notes adapt Open Design templates (Apache-2.0), and the iOS, macOS and Android guides beside them are unmodified copies from [platform-design-skills](https://github.com/ehmo/platform-design-skills) (MIT, licence included). Component documentation is downloaded to your data folder, not shipped. The protocol text in `internal/prompt` adapts Open Design's design charter (Apache-2.0). Design-system names and brands belong to their respective owners. This repository’s local usage does not imply their endorsement or grant trademark rights.

@@ -13,11 +13,13 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/akki/pidesigner/internal/devserver"
 	"github.com/akki/pidesigner/internal/project"
 )
 
@@ -62,6 +64,22 @@ type renderReport struct {
 type inlineImage struct {
 	MIMEType string `json:"mimeType"`
 	Data     string `json:"data"`
+}
+
+// builtPage builds the project's Vite app if it changed and returns the page to
+// render: the app's own index.html means its built page.
+func builtPage(ctx context.Context, pm *project.Manager, rel string) (abs, clean string, err error) {
+	if entry := devserver.Entry(pm.Root()); entry != "" {
+		rel = strings.TrimLeft(strings.TrimSpace(rel), "/")
+		source := path.Join(path.Dir(path.Dir(entry)), "index.html")
+		if rel == "" || path.Clean(rel) == source || path.Clean(rel) == entry {
+			if err := devserver.Build(ctx, pm.Root()); err != nil {
+				return "", "", err
+			}
+			rel = entry
+		}
+	}
+	return projectPage(pm, rel)
 }
 
 // projectPage resolves a project HTML file to an absolute path, rejecting
@@ -177,7 +195,7 @@ func (s *Server) handleRenderPage(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "slide must be ≥ 1, at 0–60000 ms and wait 0–20000 ms")
 		return
 	}
-	file, rel, err := projectPage(pm, req.Path)
+	file, rel, err := builtPage(r.Context(), pm, req.Path)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

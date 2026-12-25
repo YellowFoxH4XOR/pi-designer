@@ -1,5 +1,7 @@
 # PiDesigner desktop redesign — finish review
 
+> Historical record. It describes the app at the time, including features since removed or replaced. See `README.md` for current behaviour.
+
 This records the initial desktop redesign. See `model-selection-review.md` for the subsequent app identity, design-centric app icon, live model picker, and inference verification.
 
 ## Scope and method

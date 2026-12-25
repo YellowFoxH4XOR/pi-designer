@@ -72,6 +72,7 @@ cp bin/pidesigner-render "${BUNDLE}/Contents/MacOS/pidesigner-render"
 
 # Content catalog: the canonical trio plus components and previews.
 rsync -a --exclude 'source/' --exclude 'DESIGN-*.md' --exclude '.DS_Store' \
+  --exclude 'node_modules/' --exclude 'dist/' \
   content/ "${BUNDLE}/Contents/Resources/content/"
 
 # Web UI bundle.

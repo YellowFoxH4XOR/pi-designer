@@ -328,8 +328,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .tool-log li span { font-size: 9px; overflow-wrap: anywhere; }
 .tool-log code { color: var(--muted); font-family: var(--mono); font-size: 10px; }
 .studio-composer { padding: 7px 3px 0; flex: 0 0 auto; }
-.refinement-target { display: flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent); border-radius: 7px; padding: 2px 4px 2px 9px; margin-bottom: 5px; font-size: 11px; }
-.refinement-target span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refinement-targets { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 6px; max-height: 92px; overflow-y: auto; }
+.refinement-targets .text-button { font-size: 11px; padding: 4px; }
+.refinement-target { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: var(--accent-soft); color: var(--accent); border-radius: 7px; padding: 0 0 0 5px; font-size: 11px; }
+.refinement-target b { flex: none; min-width: 16px; background: var(--action); color: var(--on-action); border-radius: 3px; text-align: center; font-size: 10px; line-height: 16px; }
+.refinement-target .icon-button { width: 26px; height: 26px; }
+.refinement-target .icon-button svg { width: 12px; height: 12px; }
+.refinement-target span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-element[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .composer-compact { padding: 12px; border-radius: 14px; box-shadow: none; border-color: var(--line); }
 .composer-compact textarea { font-size: 12px; min-height: 72px; }

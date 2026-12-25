@@ -1,5 +1,7 @@
 # Dark workspace verification
 
+> Historical record. It describes the app at the time, including features since removed or replaced. See `README.md` for current behaviour.
+
 Verified 2026-10-22 for the user-selected dark creative workspace.
 
 ## Presentation changes

@@ -23,6 +23,7 @@ import (
 type Catalog struct {
 	Root      string
 	Knowledge *knowledge.Manager // optional hash-verified references in user data
+	Libraries *knowledge.Library // optional component documentation in user data
 
 	mu           sync.RWMutex
 	systems      []model.DesignSystem
@@ -384,4 +385,17 @@ func readMaybe(p string) string {
 		return ""
 	}
 	return string(b)
+}
+
+// Starter returns the absolute path of a vendored project starter, or "" when
+// the catalog does not ship it.
+func (c *Catalog) Starter(id string) string {
+	dir, err := filepath.Abs(filepath.Join(c.Root, "starters", id))
+	if err != nil {
+		return ""
+	}
+	if _, err := os.Stat(filepath.Join(dir, "package.json")); err != nil {
+		return ""
+	}
+	return dir
 }

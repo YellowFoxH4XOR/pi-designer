@@ -1,5 +1,7 @@
 # Workspace redesign
 
+> Historical record. It describes the app at the time, including features since removed or replaced. See `README.md` for current behaviour.
+
 Mode: Operate. Code-led implementation, using the user's pinned reference rather than generating alternate visual worlds.
 
 ## Direction contract

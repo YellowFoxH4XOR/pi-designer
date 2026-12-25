@@ -12,9 +12,11 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
+	"github.com/akki/pidesigner/internal/devserver"
 	"github.com/akki/pidesigner/internal/model"
 )
 
@@ -223,12 +225,15 @@ func (m *Manager) Search(query string, limit int) ([]model.File, error) {
 	return out, nil
 }
 
-// FindEntryFile picks the artifact entry point for a project: an explicit
-// entry file if set, else index.html, else the first HTML file found.
+// FindEntryFile picks the artifact entry point for a project: the built page
+// of its Vite app, else index.html, else the first HTML file found.
 func (m *Manager) FindEntryFile() string {
 	files, err := m.List()
 	if err != nil {
 		return ""
+	}
+	if built := devserver.Entry(m.root); built != "" && slices.ContainsFunc(files, func(f model.File) bool { return f.Path == built }) {
+		return built
 	}
 	var fallback string
 	for _, f := range files {

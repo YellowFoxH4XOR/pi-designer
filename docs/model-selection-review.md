@@ -1,5 +1,7 @@
 # App identity and omp model selection
 
+> Historical record. It describes the app at the time, including features since removed or replaced. See `README.md` for current behaviour.
+
 ## Changes
 
 - App and agent identities are separate. `brand.svg` is πDesigner’s design-centric artboard/Bézier/pen-nib icon. The execution engine is identified by the official omp logo (`ui/public/omp.svg`, vendored unchanged from can1357/oh-my-pi `assets/icon.svg`, MIT) on its native dark tile.

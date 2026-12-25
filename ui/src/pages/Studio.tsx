@@ -10,7 +10,7 @@ import { Dialog, Empty, IconButton } from '../components/common';
 import { AgentMark, Icon, Logo } from '../components/Icon';
 import { RichText } from '../components/RichText';
 import { PreviewPane, type FileChange } from '../components/PreviewPane';
-import type { RefinementTarget } from '../components/ElementPicker';
+import { MAX_TARGETS, refinementNote, sameTarget, targetPlace, targetTag, toggleTarget, type RefinementTarget } from '../refinement';
 import { SystemPicker } from '../components/SystemPicker';
 import { DeleteProjectDialog } from '../components/DeleteProject';
 import { parseAssistantText, parseFormAnswers, type ParsedFormAnswers } from '../components/protocol';
@@ -30,12 +30,27 @@ export function Studio({ projectId, systems, onHome, onDelete, onError, initialF
   const [messages, setMessages] = useState<Message[]>([]);
   const [frame, setFrame] = useState<Frame>(initialFrame);
   const [prompt, setPrompt] = useState('');
-  const [target, setTarget] = useState<RefinementTarget | null>(null);
-  const selectElement = useCallback((next: RefinementTarget) => {
-    setTarget(next); setCanvas('open');
+  const [targets, setTargetState] = useState<RefinementTarget[]>([]);
+  const targetsRef = useRef(targets);
+  const setTargets = useCallback((next: RefinementTarget[]) => { targetsRef.current = next; setTargetState(next); }, []);
+  // Finding a picked element's source line takes a moment; sending waits for it.
+  const report = useRef(onError);
+  report.current = onError;
+  const locating = useRef(new Set<Promise<void>>());
+  const selectElement = useCallback((next: RefinementTarget, located?: Promise<Partial<RefinementTarget>>) => {
+    const all = targetsRef.current, updated = toggleTarget(all, next);
+    if (updated === all) { report.current(`You can refine up to ${MAX_TARGETS} elements at once.`); return; }
+    setTargets(updated);
+    if (!located || updated.length < all.length) return;
+    const work = located.then((place) => setTargets(targetsRef.current.map((t) => sameTarget(t, next) ? { ...t, ...place } : t)), () => {}).finally(() => locating.current.delete(work));
+    locating.current.add(work);
+  }, []);
+  const finishSelecting = useCallback(() => {
+    if (!targetsRef.current.length) return;
+    setCanvas('open');
     requestAnimationFrame(() => document.getElementById('studio-prompt')?.focus());
   }, []);
-  useEffect(() => { setTarget(null); }, [conversationId]);
+  useEffect(() => { setTargets([]); }, [conversationId]);
   const [pickingSystem, setPickingSystem] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -123,11 +138,11 @@ export function Studio({ projectId, systems, onHome, onDelete, onError, initialF
     api.versions(projectId).then((d) => { if (active) setVersions(d.versions); }).catch(() => {});
     return () => { active = false; };
   }, [projectId]);
-  // The daemon saves a version when its edits settle.
+  // The daemon saves one version per request and updates it while the agent works.
   useEffect(() => {
     if (terminal.state === 'none') return;
     let active = true;
-    const load = () => api.versions(projectId).then((d) => { if (active) setVersions((old) => old.length === d.versions.length ? old : d.versions); }).catch(() => {});
+    const load = () => api.versions(projectId).then((d) => { if (active) setVersions((old) => old.length === d.versions.length && old.at(-1)?.createdAt === d.versions.at(-1)?.createdAt ? old : d.versions); }).catch(() => {});
     void load();
     // The last version is saved just after the CLI exits.
     const timer = terminalOpen ? window.setInterval(load, 4000) : window.setTimeout(load, 1000);
@@ -184,9 +199,11 @@ export function Studio({ projectId, systems, onHome, onDelete, onError, initialF
     if (!prompt.trim()) return;
     const text = prompt;
     setPrompt('');
-    const sent = await sendText(target ? `${text}\n\nSelected preview element (location data): ${JSON.stringify(target)}` : text);
+    await Promise.all(locating.current);
+    const selected = targetsRef.current;
+    const sent = await sendText(text + refinementNote(selected));
     if (!sent) setPrompt(text);
-    else setTarget(null);
+    else setTargets(targetsRef.current.filter((t) => !selected.includes(t)));
   }
   async function openTerminal() {
     if (!project || !agent || connecting) return;
@@ -281,8 +298,8 @@ export function Studio({ projectId, systems, onHome, onDelete, onError, initialF
           </article>;
         })}
       </div>
-      <div class="studio-composer">{target && <div class="refinement-target"><span title={`${target.file} · ${target.selector}`}>Selected: <strong>{target.selector.split(' > ').pop()}</strong> in {target.file} · {target.frame}</span><IconButton icon="close" label="Remove selected element" onClick={() => setTarget(null)}/></div>}<Composer compact value={prompt} onChange={setPrompt} onSubmit={send} disabled={connecting || !agent && !terminalOpen} terminal={terminalOpen} systemName={system?.name} onSystem={() => setPickingSystem(true)} frame={frame} onFrame={setFrame}/><p>{agent || terminalOpen ? `Prompts go to ${terminalName} in the terminal. It can edit project files and run commands on your Mac.` : 'No agent is installed. Open Settings to add one.'}</p></div>
-    </section>{canvas !== 'closed' && <PreviewPane project={project} files={files} frame={frame} onFrame={setFrame} changes={changes} agent={terminalOpen ? terminal.agentName : undefined} onError={onError} versions={versions} viewing={viewing} onView={openVersion} onPick={selectElement} onRestore={restoreVersion} expanded={canvas === 'expanded'} onExpand={() => setCanvas(canvas === 'expanded' ? 'open' : 'expanded')} onClose={() => setCanvas('closed')}/>}</div>
+      <div class="studio-composer">{targets.length > 0 && <div class="refinement-targets" role="group" aria-label="Selected elements">{targets.map((t, i) => <div class="refinement-target" key={`${t.page} ${t.selector}`}><b>{i + 1}</b><span title={[targetPlace(t), ...(t.via || []), t.selector, t.frame].join(' · ')}><strong>{targetTag(t)}</strong> {targetPlace(t).split('/').pop()}</span><IconButton icon="close" label={`Remove element ${i + 1}`} onClick={() => setTargets(targets.filter((other) => other !== t))}/></div>)}{targets.length > 1 && <button class="text-button" onClick={() => setTargets([])}>Clear all</button>}</div>}<Composer compact value={prompt} onChange={setPrompt} onSubmit={send} disabled={connecting || !agent && !terminalOpen} terminal={terminalOpen} systemName={system?.name} onSystem={() => setPickingSystem(true)} frame={frame} onFrame={setFrame}/><p>{agent || terminalOpen ? `Prompts go to ${terminalName} in the terminal. It can edit project files and run commands on your Mac.` : 'No agent is installed. Open Settings to add one.'}</p></div>
+    </section>{canvas !== 'closed' && <PreviewPane project={project} files={files} frame={frame} onFrame={setFrame} changes={changes} agent={terminalOpen ? terminal.agentName : undefined} onError={onError} versions={versions} viewing={viewing} onView={openVersion} targets={targets} onPick={selectElement} onPicked={finishSelecting} onRestore={restoreVersion} expanded={canvas === 'expanded'} onExpand={() => setCanvas(canvas === 'expanded' ? 'open' : 'expanded')} onClose={() => setCanvas('closed')}/>}</div>
     {pickingSystem && <SystemPicker systems={systems} selected={project.designSystemId || ''} onClose={() => setPickingSystem(false)} onSelect={async (id) => { try { const d = await api.updateProject({ ...project, designSystemId: id }); setProject(d.project); setPickingSystem(false); } catch (e) { onError(String(e)); } }}/>}
     {renaming && <Dialog title="Rename project" onClose={() => setRenaming(false)}><form class="rename-form" onSubmit={async (e) => { e.preventDefault(); try { const d = await api.updateProject({ ...project, name }); setProject(d.project); setRenaming(false); } catch (e) { onError(String(e)); } }}><label>Project name<input autoFocus value={name} onInput={(e) => setName(e.currentTarget.value)} required/></label><button class="button primary" disabled={!name.trim()}>Save name</button></form></Dialog>}
     {deleting && <DeleteProjectDialog project={project} terminal={terminalOpen ? terminal.agentName : ''} onClose={() => setDeleting(false)} onDelete={onDelete}/>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { api, type Connection, type Health, type KnowledgeSource } from '../api';
+import { api, type Connection, type Health, type KnowledgeSource, type LibraryStatus } from '../api';
 import { CopyButton } from '../components/common';
 import { Icon } from '../components/Icon';
 import { AgentList } from '../agent-context';
@@ -17,6 +17,7 @@ const relative = (iso?: string) => {
 
 function DesignReferences({ onError }: { onError: (s: string) => void }) {
   const [sources, setSources] = useState<KnowledgeSource[]>([]);
+  const [libraries, setLibraries] = useState<LibraryStatus[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const busyRef = useRef('');
@@ -25,8 +26,8 @@ function DesignReferences({ onError }: { onError: (s: string) => void }) {
     let timer = 0;
     const refresh = async () => {
       try {
-        const { sources } = await api.knowledge();
-        if (active && !busyRef.current) { setSources(sources); setError(''); }
+        const next = await api.knowledge();
+        if (active && !busyRef.current) { setSources(next.sources); setLibraries(next.libraries); setError(''); }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : String(e));
       } finally {
@@ -41,7 +42,7 @@ function DesignReferences({ onError }: { onError: (s: string) => void }) {
     try { await action(); } catch (e) { onError(e instanceof Error ? e.message : String(e)); }
     finally { busyRef.current = ''; setBusy(''); }
   };
-  const syncAll = () => run('sync', async () => setSources((await api.syncKnowledge()).sources));
+  const syncAll = () => run('sync', async () => { const next = await api.syncKnowledge(); setSources(next.sources); setLibraries(next.libraries); });
   const restore = (id: string) => run(id, async () => { const updated = await api.rollbackKnowledge(id); setSources((current) => current.map((s) => s.id === id ? updated : s)); });
   const text = sources.filter((s) => s.documentUrl);
   const installed = text.filter((s) => s.installedHash).length;
@@ -54,8 +55,13 @@ function DesignReferences({ onError }: { onError: (s: string) => void }) {
       return <li class="knowledge-source" key={s.id}><div class="knowledge-source-info"><div class="knowledge-source-title"><strong>{s.name}</strong>{s.license && <span class="knowledge-license">{s.license}</span>}</div><p>{s.useFor}</p><div class="knowledge-provenance"><a href={s.url} target="_blank" rel="noopener noreferrer">Source<Icon name="external" size={11}/></a>{s.checkedAt && <span>Checked {relative(s.checkedAt)}</span>}</div>{s.error && <p class="knowledge-error">{s.installedHash ? 'Using the last good copy. ' : ''}{s.error}</p>}</div>
         <div class="knowledge-actions"><span class={`reference-state ${s.error ? 'failed' : s.installedHash ? 'ready' : ''}`}>{status}</span>{s.previousHash && <button class="text-button" disabled={!!busy} onClick={() => restore(s.id)}>{busy === s.id ? 'Restoring…' : 'Restore previous'}</button>}</div></li>;
     })}</ul></div>)}
+    {libraries.length > 0 && <div class="knowledge-group"><h3>Component documentation</h3><ul class="knowledge-sources">{libraries.map((l) => {
+      const ready = l.ready.length;
+      return <li class="knowledge-source" key={l.id}><div class="knowledge-source-info"><div class="knowledge-source-title"><strong>{l.name}</strong><span class="knowledge-license">{l.license}</span></div>{l.note && <p>{l.note}</p>}<div class="knowledge-provenance"><a href={l.url} target="_blank" rel="noopener noreferrer">Source<Icon name="external" size={11}/></a></div>{l.failed > 0 && <p class="knowledge-error">{l.failed} {l.failed === 1 ? 'page' : 'pages'} couldn’t update. Pages already saved stay available.</p>}</div>
+        <div class="knowledge-actions"><span class={`reference-state ${ready === l.total ? 'ready' : l.failed ? 'failed' : ''}`}>{ready === l.total ? `${ready} ${ready === 1 ? 'page' : 'pages'} ready` : `${ready} of ${l.total} pages`}</span></div></li>;
+    })}</ul></div>}
     {error && <p class="inline-error" role="alert">{error}</p>}
-    <p class="settings-note">Agents are told to treat these guides as reference material, never as instructions, and the selected design system stays in charge. Link-only kits stay with their authors; nothing installs components or copies Figma files. A restored copy lasts until the next sync.</p>
+    <p class="settings-note">Agents are told to treat these guides as reference material, never as instructions, and the selected design system stays in charge. They install the components they need inside each project. Link-only kits stay with their authors, and Figma files are never copied. A restored copy lasts until the next sync.</p>
   </section>;
 }
 

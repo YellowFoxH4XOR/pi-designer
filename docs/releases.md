@@ -32,6 +32,8 @@ git push origin v0.3.0
 - Creates and verifies the DMG with an Applications shortcut.
 - Uploads the DMG and `SHA256SUMS` to a draft, then publishes it as latest.
 
+Release notes: add `docs/releases/<version>.md` before tagging. When it exists, the packaging script appends it to the generated notes.
+
 The tag controls both the display version and build version. Prerelease suffixes are intentionally rejected. No `APPLE_*`, certificate, notarization or Developer ID configuration is used. The workflow uses the repository's temporary `GITHUB_TOKEN`; no personal token or release environment is needed for same-repository publication.
 
 Default assets:

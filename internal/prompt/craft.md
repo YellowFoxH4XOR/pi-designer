@@ -64,10 +64,11 @@ The artifact must feel finished, not like a gray wireframe. Use meaningful image
 
 ### Technical contract
 
-- Self-contained HTML: inline `<style>` and `<script>`, relative paths for local assets, no build step.
+- React apps: TypeScript function components, tokens in `src/index.css`, Tailwind utilities that read them. Import images, video and fonts from `src/` so the build inlines them; files in `public/` are not. Fonts come from `@fontsource-variable/<family>` packages, not a font CDN.
+- The preview is sandboxed without an origin: `localStorage`, `sessionStorage` and cookies throw. Keep state in React, or wrap storage in `try`/`catch`. Route with component state or a hash router, not browser history paths.
+- HTML projects and decks: inline `<style>` and `<script>`, relative paths for local assets, no build step.
 - Use `clamp()` for fluid type and spacing and CSS custom properties for every token, declared once in `:root`.
 - Watch CSS specificity: a type selector like `.section` and an element selector like `.cta` easily cancel each other's padding and margins.
 - Respect `prefers-reduced-motion`. Animate `transform` and `opacity` only.
 - Timed motion (films, intros, kinetic type) runs on one master clock and defines `window.pdSeek(ms)` once its setup has finished; it sets every part of the piece — timeline, canvas drawing, player UI — to that moment and leaves it paused, without playing audio. πDesigner's renderer waits for it and calls it to inspect beats.
 - Do not use `scrollIntoView` — it scrolls the host app around the embedded preview.
-- When React is genuinely needed, use `react@18.3.1` and `react-dom@18.3.1` UMD development builds with `@babel/standalone@7.29.0` from unpkg; do not use `type="module"`.

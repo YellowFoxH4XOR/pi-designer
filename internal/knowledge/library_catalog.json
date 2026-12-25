@@ -1,0 +1,1392 @@
+[
+ {
+  "id": "base-ui",
+  "name": "Base UI",
+  "url": "https://base-ui.com/",
+  "license": "MIT",
+  "trim": "base-ui",
+  "docs": [
+   {
+    "id": "accordion",
+    "url": "https://base-ui.com/react/components/accordion.md"
+   },
+   {
+    "id": "alert-dialog",
+    "url": "https://base-ui.com/react/components/alert-dialog.md"
+   },
+   {
+    "id": "animation",
+    "url": "https://base-ui.com/react/handbook/animation.md"
+   },
+   {
+    "id": "autocomplete",
+    "url": "https://base-ui.com/react/components/autocomplete.md"
+   },
+   {
+    "id": "avatar",
+    "url": "https://base-ui.com/react/components/avatar.md"
+   },
+   {
+    "id": "button",
+    "url": "https://base-ui.com/react/components/button.md"
+   },
+   {
+    "id": "checkbox",
+    "url": "https://base-ui.com/react/components/checkbox.md"
+   },
+   {
+    "id": "checkbox-group",
+    "url": "https://base-ui.com/react/components/checkbox-group.md"
+   },
+   {
+    "id": "collapsible",
+    "url": "https://base-ui.com/react/components/collapsible.md"
+   },
+   {
+    "id": "combobox",
+    "url": "https://base-ui.com/react/components/combobox.md"
+   },
+   {
+    "id": "composition",
+    "url": "https://base-ui.com/react/handbook/composition.md"
+   },
+   {
+    "id": "context-menu",
+    "url": "https://base-ui.com/react/components/context-menu.md"
+   },
+   {
+    "id": "csp-provider",
+    "url": "https://base-ui.com/react/utils/csp-provider.md"
+   },
+   {
+    "id": "customization",
+    "url": "https://base-ui.com/react/handbook/customization.md"
+   },
+   {
+    "id": "dialog",
+    "url": "https://base-ui.com/react/components/dialog.md"
+   },
+   {
+    "id": "direction-provider",
+    "url": "https://base-ui.com/react/utils/direction-provider.md"
+   },
+   {
+    "id": "drawer",
+    "url": "https://base-ui.com/react/components/drawer.md"
+   },
+   {
+    "id": "field",
+    "url": "https://base-ui.com/react/components/field.md"
+   },
+   {
+    "id": "fieldset",
+    "url": "https://base-ui.com/react/components/fieldset.md"
+   },
+   {
+    "id": "form",
+    "url": "https://base-ui.com/react/components/form.md"
+   },
+   {
+    "id": "forms",
+    "url": "https://base-ui.com/react/handbook/forms.md"
+   },
+   {
+    "id": "input",
+    "url": "https://base-ui.com/react/components/input.md"
+   },
+   {
+    "id": "listbox",
+    "url": "https://base-ui.com/react/components/listbox.md"
+   },
+   {
+    "id": "menu",
+    "url": "https://base-ui.com/react/components/menu.md"
+   },
+   {
+    "id": "menubar",
+    "url": "https://base-ui.com/react/components/menubar.md"
+   },
+   {
+    "id": "merge-props",
+    "url": "https://base-ui.com/react/utils/merge-props.md"
+   },
+   {
+    "id": "meter",
+    "url": "https://base-ui.com/react/components/meter.md"
+   },
+   {
+    "id": "navigation-menu",
+    "url": "https://base-ui.com/react/components/navigation-menu.md"
+   },
+   {
+    "id": "number-field",
+    "url": "https://base-ui.com/react/components/number-field.md"
+   },
+   {
+    "id": "otp-field",
+    "url": "https://base-ui.com/react/components/otp-field.md"
+   },
+   {
+    "id": "password-field",
+    "url": "https://base-ui.com/react/components/password-field.md"
+   },
+   {
+    "id": "popover",
+    "url": "https://base-ui.com/react/components/popover.md"
+   },
+   {
+    "id": "preview-card",
+    "url": "https://base-ui.com/react/components/preview-card.md"
+   },
+   {
+    "id": "progress",
+    "url": "https://base-ui.com/react/components/progress.md"
+   },
+   {
+    "id": "radio-group",
+    "url": "https://base-ui.com/react/components/radio-group.md"
+   },
+   {
+    "id": "scroll-area",
+    "url": "https://base-ui.com/react/components/scroll-area.md"
+   },
+   {
+    "id": "select",
+    "url": "https://base-ui.com/react/components/select.md"
+   },
+   {
+    "id": "separator",
+    "url": "https://base-ui.com/react/components/separator.md"
+   },
+   {
+    "id": "slider",
+    "url": "https://base-ui.com/react/components/slider.md"
+   },
+   {
+    "id": "styling",
+    "url": "https://base-ui.com/react/handbook/styling.md"
+   },
+   {
+    "id": "switch",
+    "url": "https://base-ui.com/react/components/switch.md"
+   },
+   {
+    "id": "tabs",
+    "url": "https://base-ui.com/react/components/tabs.md"
+   },
+   {
+    "id": "toast",
+    "url": "https://base-ui.com/react/components/toast.md"
+   },
+   {
+    "id": "toggle",
+    "url": "https://base-ui.com/react/components/toggle.md"
+   },
+   {
+    "id": "toggle-group",
+    "url": "https://base-ui.com/react/components/toggle-group.md"
+   },
+   {
+    "id": "toolbar",
+    "url": "https://base-ui.com/react/components/toolbar.md"
+   },
+   {
+    "id": "tooltip",
+    "url": "https://base-ui.com/react/components/tooltip.md"
+   },
+   {
+    "id": "typescript",
+    "url": "https://base-ui.com/react/handbook/typescript.md"
+   },
+   {
+    "id": "use-render",
+    "url": "https://base-ui.com/react/utils/use-render.md"
+   }
+  ]
+ },
+ {
+  "id": "shadcn",
+  "name": "shadcn/ui (Base UI variants)",
+  "url": "https://ui.shadcn.com/",
+  "license": "MIT",
+  "docs": [
+   {
+    "id": "accordion",
+    "url": "https://ui.shadcn.com/docs/components/base/accordion.md"
+   },
+   {
+    "id": "alert",
+    "url": "https://ui.shadcn.com/docs/components/base/alert.md"
+   },
+   {
+    "id": "alert-dialog",
+    "url": "https://ui.shadcn.com/docs/components/base/alert-dialog.md"
+   },
+   {
+    "id": "aspect-ratio",
+    "url": "https://ui.shadcn.com/docs/components/base/aspect-ratio.md"
+   },
+   {
+    "id": "attachment",
+    "url": "https://ui.shadcn.com/docs/components/base/attachment.md"
+   },
+   {
+    "id": "avatar",
+    "url": "https://ui.shadcn.com/docs/components/base/avatar.md"
+   },
+   {
+    "id": "badge",
+    "url": "https://ui.shadcn.com/docs/components/base/badge.md"
+   },
+   {
+    "id": "breadcrumb",
+    "url": "https://ui.shadcn.com/docs/components/base/breadcrumb.md"
+   },
+   {
+    "id": "bubble",
+    "url": "https://ui.shadcn.com/docs/components/base/bubble.md"
+   },
+   {
+    "id": "button",
+    "url": "https://ui.shadcn.com/docs/components/base/button.md"
+   },
+   {
+    "id": "button-group",
+    "url": "https://ui.shadcn.com/docs/components/base/button-group.md"
+   },
+   {
+    "id": "calendar",
+    "url": "https://ui.shadcn.com/docs/components/base/calendar.md"
+   },
+   {
+    "id": "card",
+    "url": "https://ui.shadcn.com/docs/components/base/card.md"
+   },
+   {
+    "id": "carousel",
+    "url": "https://ui.shadcn.com/docs/components/base/carousel.md"
+   },
+   {
+    "id": "chart",
+    "url": "https://ui.shadcn.com/docs/components/base/chart.md"
+   },
+   {
+    "id": "checkbox",
+    "url": "https://ui.shadcn.com/docs/components/base/checkbox.md"
+   },
+   {
+    "id": "code-block",
+    "url": "https://ui.shadcn.com/docs/components/base/code-block.md"
+   },
+   {
+    "id": "collapsible",
+    "url": "https://ui.shadcn.com/docs/components/base/collapsible.md"
+   },
+   {
+    "id": "combobox",
+    "url": "https://ui.shadcn.com/docs/components/base/combobox.md"
+   },
+   {
+    "id": "command",
+    "url": "https://ui.shadcn.com/docs/components/base/command.md"
+   },
+   {
+    "id": "context-menu",
+    "url": "https://ui.shadcn.com/docs/components/base/context-menu.md"
+   },
+   {
+    "id": "data-table",
+    "url": "https://ui.shadcn.com/docs/components/base/data-table.md"
+   },
+   {
+    "id": "date-picker",
+    "url": "https://ui.shadcn.com/docs/components/base/date-picker.md"
+   },
+   {
+    "id": "dialog",
+    "url": "https://ui.shadcn.com/docs/components/base/dialog.md"
+   },
+   {
+    "id": "direction",
+    "url": "https://ui.shadcn.com/docs/components/base/direction.md"
+   },
+   {
+    "id": "drawer",
+    "url": "https://ui.shadcn.com/docs/components/base/drawer.md"
+   },
+   {
+    "id": "dropdown-menu",
+    "url": "https://ui.shadcn.com/docs/components/base/dropdown-menu.md"
+   },
+   {
+    "id": "empty",
+    "url": "https://ui.shadcn.com/docs/components/base/empty.md"
+   },
+   {
+    "id": "field",
+    "url": "https://ui.shadcn.com/docs/components/base/field.md"
+   },
+   {
+    "id": "hover-card",
+    "url": "https://ui.shadcn.com/docs/components/base/hover-card.md"
+   },
+   {
+    "id": "input",
+    "url": "https://ui.shadcn.com/docs/components/base/input.md"
+   },
+   {
+    "id": "input-group",
+    "url": "https://ui.shadcn.com/docs/components/base/input-group.md"
+   },
+   {
+    "id": "input-otp",
+    "url": "https://ui.shadcn.com/docs/components/base/input-otp.md"
+   },
+   {
+    "id": "item",
+    "url": "https://ui.shadcn.com/docs/components/base/item.md"
+   },
+   {
+    "id": "kbd",
+    "url": "https://ui.shadcn.com/docs/components/base/kbd.md"
+   },
+   {
+    "id": "label",
+    "url": "https://ui.shadcn.com/docs/components/base/label.md"
+   },
+   {
+    "id": "marker",
+    "url": "https://ui.shadcn.com/docs/components/base/marker.md"
+   },
+   {
+    "id": "menubar",
+    "url": "https://ui.shadcn.com/docs/components/base/menubar.md"
+   },
+   {
+    "id": "message",
+    "url": "https://ui.shadcn.com/docs/components/base/message.md"
+   },
+   {
+    "id": "message-scroller",
+    "url": "https://ui.shadcn.com/docs/components/base/message-scroller.md"
+   },
+   {
+    "id": "native-select",
+    "url": "https://ui.shadcn.com/docs/components/base/native-select.md"
+   },
+   {
+    "id": "navigation-menu",
+    "url": "https://ui.shadcn.com/docs/components/base/navigation-menu.md"
+   },
+   {
+    "id": "pagination",
+    "url": "https://ui.shadcn.com/docs/components/base/pagination.md"
+   },
+   {
+    "id": "popover",
+    "url": "https://ui.shadcn.com/docs/components/base/popover.md"
+   },
+   {
+    "id": "progress",
+    "url": "https://ui.shadcn.com/docs/components/base/progress.md"
+   },
+   {
+    "id": "questionnaire",
+    "url": "https://ui.shadcn.com/docs/components/base/questionnaire.md"
+   },
+   {
+    "id": "radio-group",
+    "url": "https://ui.shadcn.com/docs/components/base/radio-group.md"
+   },
+   {
+    "id": "resizable",
+    "url": "https://ui.shadcn.com/docs/components/base/resizable.md"
+   },
+   {
+    "id": "scroll-area",
+    "url": "https://ui.shadcn.com/docs/components/base/scroll-area.md"
+   },
+   {
+    "id": "select",
+    "url": "https://ui.shadcn.com/docs/components/base/select.md"
+   },
+   {
+    "id": "separator",
+    "url": "https://ui.shadcn.com/docs/components/base/separator.md"
+   },
+   {
+    "id": "sheet",
+    "url": "https://ui.shadcn.com/docs/components/base/sheet.md"
+   },
+   {
+    "id": "sidebar",
+    "url": "https://ui.shadcn.com/docs/components/base/sidebar.md"
+   },
+   {
+    "id": "skeleton",
+    "url": "https://ui.shadcn.com/docs/components/base/skeleton.md"
+   },
+   {
+    "id": "slider",
+    "url": "https://ui.shadcn.com/docs/components/base/slider.md"
+   },
+   {
+    "id": "spinner",
+    "url": "https://ui.shadcn.com/docs/components/base/spinner.md"
+   },
+   {
+    "id": "switch",
+    "url": "https://ui.shadcn.com/docs/components/base/switch.md"
+   },
+   {
+    "id": "table",
+    "url": "https://ui.shadcn.com/docs/components/base/table.md"
+   },
+   {
+    "id": "tabs",
+    "url": "https://ui.shadcn.com/docs/components/base/tabs.md"
+   },
+   {
+    "id": "textarea",
+    "url": "https://ui.shadcn.com/docs/components/base/textarea.md"
+   },
+   {
+    "id": "toast",
+    "url": "https://ui.shadcn.com/docs/components/base/toast.md"
+   },
+   {
+    "id": "toggle",
+    "url": "https://ui.shadcn.com/docs/components/base/toggle.md"
+   },
+   {
+    "id": "toggle-group",
+    "url": "https://ui.shadcn.com/docs/components/base/toggle-group.md"
+   },
+   {
+    "id": "tooltip",
+    "url": "https://ui.shadcn.com/docs/components/base/tooltip.md"
+   },
+   {
+    "id": "trace",
+    "url": "https://ui.shadcn.com/docs/components/base/trace.md"
+   },
+   {
+    "id": "typography",
+    "url": "https://ui.shadcn.com/docs/components/base/typography.md"
+   }
+  ]
+ },
+ {
+  "id": "radix",
+  "name": "Radix Primitives",
+  "url": "https://www.radix-ui.com/",
+  "license": "MIT",
+  "docs": [
+   {
+    "id": "accessible-icon",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/utilities/accessible-icon.mdx"
+   },
+   {
+    "id": "accordion",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/accordion.mdx"
+   },
+   {
+    "id": "alert-dialog",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/alert-dialog.mdx"
+   },
+   {
+    "id": "animation",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/guides/animation.mdx"
+   },
+   {
+    "id": "aspect-ratio",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/aspect-ratio.mdx"
+   },
+   {
+    "id": "avatar",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/avatar.mdx"
+   },
+   {
+    "id": "checkbox",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/checkbox.mdx"
+   },
+   {
+    "id": "collapsible",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/collapsible.mdx"
+   },
+   {
+    "id": "composition",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/guides/composition.mdx"
+   },
+   {
+    "id": "context-menu",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/context-menu.mdx"
+   },
+   {
+    "id": "dialog",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/dialog.mdx"
+   },
+   {
+    "id": "direction-provider",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/utilities/direction-provider.mdx"
+   },
+   {
+    "id": "dropdown-menu",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/dropdown-menu.mdx"
+   },
+   {
+    "id": "form",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/form.mdx"
+   },
+   {
+    "id": "hover-card",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/hover-card.mdx"
+   },
+   {
+    "id": "label",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/label.mdx"
+   },
+   {
+    "id": "menubar",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/menubar.mdx"
+   },
+   {
+    "id": "navigation-menu",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/navigation-menu.mdx"
+   },
+   {
+    "id": "one-time-password-field",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/one-time-password-field.mdx"
+   },
+   {
+    "id": "password-toggle-field",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/password-toggle-field.mdx"
+   },
+   {
+    "id": "popover",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/popover.mdx"
+   },
+   {
+    "id": "portal",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/utilities/portal.mdx"
+   },
+   {
+    "id": "progress",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/progress.mdx"
+   },
+   {
+    "id": "radio-group",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/radio-group.mdx"
+   },
+   {
+    "id": "scroll-area",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/scroll-area.mdx"
+   },
+   {
+    "id": "select",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/select.mdx"
+   },
+   {
+    "id": "separator",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/separator.mdx"
+   },
+   {
+    "id": "server-side-rendering",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/guides/server-side-rendering.mdx"
+   },
+   {
+    "id": "slider",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/slider.mdx"
+   },
+   {
+    "id": "slot",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/utilities/slot.mdx"
+   },
+   {
+    "id": "styling",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/guides/styling.mdx"
+   },
+   {
+    "id": "switch",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/switch.mdx"
+   },
+   {
+    "id": "tabs",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/tabs.mdx"
+   },
+   {
+    "id": "toast",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/toast.mdx"
+   },
+   {
+    "id": "toggle",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/toggle.mdx"
+   },
+   {
+    "id": "toggle-group",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/toggle-group.mdx"
+   },
+   {
+    "id": "toolbar",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/toolbar.mdx"
+   },
+   {
+    "id": "tooltip",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/components/tooltip.mdx"
+   },
+   {
+    "id": "visually-hidden",
+    "url": "https://raw.githubusercontent.com/radix-ui/website/main/data/primitives/docs/utilities/visually-hidden.mdx"
+   }
+  ]
+ },
+ {
+  "id": "sonner",
+  "name": "Sonner",
+  "url": "https://sonner.emilkowal.ski/",
+  "license": "MIT",
+  "docs": [
+   {
+    "id": "api",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/ask-sonner/API.md"
+   },
+   {
+    "id": "guide",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/ask-sonner/SKILL.md"
+   }
+  ]
+ },
+ {
+  "id": "cmdk",
+  "name": "cmdk",
+  "url": "https://cmdk.paco.me/",
+  "license": "MIT",
+  "docs": [
+   {
+    "id": "readme",
+    "url": "https://raw.githubusercontent.com/dip/cmdk/main/README.md"
+   }
+  ]
+ },
+ {
+  "id": "number-flow",
+  "name": "NumberFlow",
+  "url": "https://number-flow.barvian.me/",
+  "license": "MIT",
+  "trim": "number-flow",
+  "docs": [
+   {
+    "id": "docs",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/index.mdx"
+   },
+   {
+    "id": "example-activity",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/examples/_Activity/react/Component.tsx",
+    "code": true
+   },
+   {
+    "id": "example-countdown",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/examples/_Countdown/react/Component.tsx",
+    "code": true
+   },
+   {
+    "id": "example-group",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/examples/_Group/react/Component.tsx",
+    "code": true
+   },
+   {
+    "id": "example-input",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/examples/_Input/react/Component.tsx",
+    "code": true
+   },
+   {
+    "id": "example-motion",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/examples/_Motion/react/Component.tsx",
+    "code": true
+   },
+   {
+    "id": "example-slider",
+    "url": "https://raw.githubusercontent.com/barvian/number-flow/main/site/src/pages/%5B...framework%5D/examples/_Slider/react/Component.tsx",
+    "code": true
+   }
+  ]
+ },
+ {
+  "id": "emil",
+  "name": "Emil Kowalski skills",
+  "url": "https://github.com/emilkowalski/skills",
+  "license": "MIT",
+  "docs": [
+   {
+    "id": "pick-ui-library",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/pick-ui-library/SKILL.md"
+   },
+   {
+    "id": "design-engineering",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/emil-design-eng/SKILL.md"
+   },
+   {
+    "id": "animate",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/animate/SKILL.md"
+   },
+   {
+    "id": "animate-recipes",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/animate/RECIPES.md"
+   },
+   {
+    "id": "animation-performance",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/animation-performance/SKILL.md"
+   },
+   {
+    "id": "apple-design",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/apple-design/SKILL.md"
+   },
+   {
+    "id": "choreograph",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/choreograph/SKILL.md"
+   },
+   {
+    "id": "choreograph-recipes",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/choreograph/RECIPES.md"
+   },
+   {
+    "id": "gestures",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/gestures/SKILL.md"
+   },
+   {
+    "id": "interrupt-ui",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/interrupt-ui/SKILL.md"
+   },
+   {
+    "id": "layout-shift",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/fix-layout-shift/SKILL.md"
+   },
+   {
+    "id": "animation-standards",
+    "url": "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/review-animations/STANDARDS.md"
+   }
+  ]
+ },
+ {
+  "id": "magicui",
+  "name": "Magic UI",
+  "url": "https://magicui.design/",
+  "license": "MIT",
+  "docs": [
+   {
+    "id": "android",
+    "url": "https://magicui.design/docs/components/android.md"
+   },
+   {
+    "id": "animated-beam",
+    "url": "https://magicui.design/docs/components/animated-beam.md"
+   },
+   {
+    "id": "animated-circular-progress-bar",
+    "url": "https://magicui.design/docs/components/animated-circular-progress-bar.md"
+   },
+   {
+    "id": "animated-gradient-text",
+    "url": "https://magicui.design/docs/components/animated-gradient-text.md"
+   },
+   {
+    "id": "animated-grid-pattern",
+    "url": "https://magicui.design/docs/components/animated-grid-pattern.md"
+   },
+   {
+    "id": "animated-list",
+    "url": "https://magicui.design/docs/components/animated-list.md"
+   },
+   {
+    "id": "animated-shiny-text",
+    "url": "https://magicui.design/docs/components/animated-shiny-text.md"
+   },
+   {
+    "id": "animated-theme-toggler",
+    "url": "https://magicui.design/docs/components/animated-theme-toggler.md"
+   },
+   {
+    "id": "aurora-text",
+    "url": "https://magicui.design/docs/components/aurora-text.md"
+   },
+   {
+    "id": "avatar-circles",
+    "url": "https://magicui.design/docs/components/avatar-circles.md"
+   },
+   {
+    "id": "backlight",
+    "url": "https://magicui.design/docs/components/backlight.md"
+   },
+   {
+    "id": "bento-grid",
+    "url": "https://magicui.design/docs/components/bento-grid.md"
+   },
+   {
+    "id": "blur-fade",
+    "url": "https://magicui.design/docs/components/blur-fade.md"
+   },
+   {
+    "id": "border-beam",
+    "url": "https://magicui.design/docs/components/border-beam.md"
+   },
+   {
+    "id": "code-comparison",
+    "url": "https://magicui.design/docs/components/code-comparison.md"
+   },
+   {
+    "id": "comic-text",
+    "url": "https://magicui.design/docs/components/comic-text.md"
+   },
+   {
+    "id": "confetti",
+    "url": "https://magicui.design/docs/components/confetti.md"
+   },
+   {
+    "id": "cool-mode",
+    "url": "https://magicui.design/docs/components/cool-mode.md"
+   },
+   {
+    "id": "dia-text-reveal",
+    "url": "https://magicui.design/docs/components/dia-text-reveal.md"
+   },
+   {
+    "id": "dither",
+    "url": "https://magicui.design/docs/components/dither.md"
+   },
+   {
+    "id": "dock",
+    "url": "https://magicui.design/docs/components/dock.md"
+   },
+   {
+    "id": "dot-pattern",
+    "url": "https://magicui.design/docs/components/dot-pattern.md"
+   },
+   {
+    "id": "dotted-map",
+    "url": "https://magicui.design/docs/components/dotted-map.md"
+   },
+   {
+    "id": "file-tree",
+    "url": "https://magicui.design/docs/components/file-tree.md"
+   },
+   {
+    "id": "flickering-grid",
+    "url": "https://magicui.design/docs/components/flickering-grid.md"
+   },
+   {
+    "id": "floating-3d-particles",
+    "url": "https://magicui.design/docs/components/floating-3d-particles.md"
+   },
+   {
+    "id": "glare-hover",
+    "url": "https://magicui.design/docs/components/glare-hover.md"
+   },
+   {
+    "id": "globe",
+    "url": "https://magicui.design/docs/components/globe.md"
+   },
+   {
+    "id": "glyph-matrix",
+    "url": "https://magicui.design/docs/components/glyph-matrix.md"
+   },
+   {
+    "id": "grid-pattern",
+    "url": "https://magicui.design/docs/components/grid-pattern.md"
+   },
+   {
+    "id": "hero-video-dialog",
+    "url": "https://magicui.design/docs/components/hero-video-dialog.md"
+   },
+   {
+    "id": "hexagon-pattern",
+    "url": "https://magicui.design/docs/components/hexagon-pattern.md"
+   },
+   {
+    "id": "highlighter",
+    "url": "https://magicui.design/docs/components/highlighter.md"
+   },
+   {
+    "id": "hyper-text",
+    "url": "https://magicui.design/docs/components/hyper-text.md"
+   },
+   {
+    "id": "icon-cloud",
+    "url": "https://magicui.design/docs/components/icon-cloud.md"
+   },
+   {
+    "id": "interactive-grid-pattern",
+    "url": "https://magicui.design/docs/components/interactive-grid-pattern.md"
+   },
+   {
+    "id": "interactive-hover-button",
+    "url": "https://magicui.design/docs/components/interactive-hover-button.md"
+   },
+   {
+    "id": "iphone",
+    "url": "https://magicui.design/docs/components/iphone.md"
+   },
+   {
+    "id": "kinetic-text",
+    "url": "https://magicui.design/docs/components/kinetic-text.md"
+   },
+   {
+    "id": "lens",
+    "url": "https://magicui.design/docs/components/lens.md"
+   },
+   {
+    "id": "light-rays",
+    "url": "https://magicui.design/docs/components/light-rays.md"
+   },
+   {
+    "id": "line-shadow-text",
+    "url": "https://magicui.design/docs/components/line-shadow-text.md"
+   },
+   {
+    "id": "magic-card",
+    "url": "https://magicui.design/docs/components/magic-card.md"
+   },
+   {
+    "id": "marquee",
+    "url": "https://magicui.design/docs/components/marquee.md"
+   },
+   {
+    "id": "meteors",
+    "url": "https://magicui.design/docs/components/meteors.md"
+   },
+   {
+    "id": "morphing-text",
+    "url": "https://magicui.design/docs/components/morphing-text.md"
+   },
+   {
+    "id": "neon-gradient-card",
+    "url": "https://magicui.design/docs/components/neon-gradient-card.md"
+   },
+   {
+    "id": "noise-texture",
+    "url": "https://magicui.design/docs/components/noise-texture.md"
+   },
+   {
+    "id": "number-ticker",
+    "url": "https://magicui.design/docs/components/number-ticker.md"
+   },
+   {
+    "id": "orbiting-circles",
+    "url": "https://magicui.design/docs/components/orbiting-circles.md"
+   },
+   {
+    "id": "particles",
+    "url": "https://magicui.design/docs/components/particles.md"
+   },
+   {
+    "id": "pixel-image",
+    "url": "https://magicui.design/docs/components/pixel-image.md"
+   },
+   {
+    "id": "pointer",
+    "url": "https://magicui.design/docs/components/pointer.md"
+   },
+   {
+    "id": "progressive-blur",
+    "url": "https://magicui.design/docs/components/progressive-blur.md"
+   },
+   {
+    "id": "pulsating-button",
+    "url": "https://magicui.design/docs/components/pulsating-button.md"
+   },
+   {
+    "id": "rainbow-button",
+    "url": "https://magicui.design/docs/components/rainbow-button.md"
+   },
+   {
+    "id": "retro-grid",
+    "url": "https://magicui.design/docs/components/retro-grid.md"
+   },
+   {
+    "id": "ripple",
+    "url": "https://magicui.design/docs/components/ripple.md"
+   },
+   {
+    "id": "ripple-button",
+    "url": "https://magicui.design/docs/components/ripple-button.md"
+   },
+   {
+    "id": "ripple-button-shader",
+    "url": "https://magicui.design/docs/components/ripple-button-shader.md"
+   },
+   {
+    "id": "safari",
+    "url": "https://magicui.design/docs/components/safari.md"
+   },
+   {
+    "id": "scroll-based-velocity",
+    "url": "https://magicui.design/docs/components/scroll-based-velocity.md"
+   },
+   {
+    "id": "scroll-progress",
+    "url": "https://magicui.design/docs/components/scroll-progress.md"
+   },
+   {
+    "id": "shimmer-button",
+    "url": "https://magicui.design/docs/components/shimmer-button.md"
+   },
+   {
+    "id": "shine-border",
+    "url": "https://magicui.design/docs/components/shine-border.md"
+   },
+   {
+    "id": "shiny-button",
+    "url": "https://magicui.design/docs/components/shiny-button.md"
+   },
+   {
+    "id": "smooth-cursor",
+    "url": "https://magicui.design/docs/components/smooth-cursor.md"
+   },
+   {
+    "id": "sparkles-text",
+    "url": "https://magicui.design/docs/components/sparkles-text.md"
+   },
+   {
+    "id": "spinning-text",
+    "url": "https://magicui.design/docs/components/spinning-text.md"
+   },
+   {
+    "id": "striped-pattern",
+    "url": "https://magicui.design/docs/components/striped-pattern.md"
+   },
+   {
+    "id": "terminal",
+    "url": "https://magicui.design/docs/components/terminal.md"
+   },
+   {
+    "id": "text-3d-flip",
+    "url": "https://magicui.design/docs/components/text-3d-flip.md"
+   },
+   {
+    "id": "text-animate",
+    "url": "https://magicui.design/docs/components/text-animate.md"
+   },
+   {
+    "id": "text-reveal",
+    "url": "https://magicui.design/docs/components/text-reveal.md"
+   },
+   {
+    "id": "tweet-card",
+    "url": "https://magicui.design/docs/components/tweet-card.md"
+   },
+   {
+    "id": "typing-animation",
+    "url": "https://magicui.design/docs/components/typing-animation.md"
+   },
+   {
+    "id": "video-text",
+    "url": "https://magicui.design/docs/components/video-text.md"
+   },
+   {
+    "id": "warp-background",
+    "url": "https://magicui.design/docs/components/warp-background.md"
+   },
+   {
+    "id": "word-rotate",
+    "url": "https://magicui.design/docs/components/word-rotate.md"
+   }
+  ]
+ },
+ {
+  "id": "rareui",
+  "name": "RareUI",
+  "url": "https://rareui.com/",
+  "license": "MIT + Commons Clause + attribution",
+  "note": "Shipping any of this code requires a visible credit link to https://rareui.com, keeps its copyright notice, and forbids porting it or reselling the component.",
+  "docs": [
+   {
+    "id": "ai-status",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/ai-status.tsx",
+    "code": true
+   },
+   {
+    "id": "animated-counter",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/animated-counter.tsx",
+    "code": true
+   },
+   {
+    "id": "bounce-sidebar",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/bounce-sidebar.tsx",
+    "code": true
+   },
+   {
+    "id": "code-block",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/code-block.tsx",
+    "code": true
+   },
+   {
+    "id": "delete-button",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/delete-button.tsx",
+    "code": true
+   },
+   {
+    "id": "duration-picker",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/duration-picker.tsx",
+    "code": true
+   },
+   {
+    "id": "emoji-reaction",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/emoji-reaction.tsx",
+    "code": true
+   },
+   {
+    "id": "family-drawer",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/family-drawer.tsx",
+    "code": true
+   },
+   {
+    "id": "faq",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/faq.tsx",
+    "code": true
+   },
+   {
+    "id": "fluid-orb",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/fluid-orb.tsx",
+    "code": true
+   },
+   {
+    "id": "folder-component",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/folder-component.tsx",
+    "code": true
+   },
+   {
+    "id": "github-activity",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/github-activity.tsx",
+    "code": true
+   },
+   {
+    "id": "glow-orb",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/glow-orb.tsx",
+    "code": true
+   },
+   {
+    "id": "gooey-nav",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/gooey-nav.tsx",
+    "code": true
+   },
+   {
+    "id": "gravity-letters",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/gravity-letters.tsx",
+    "code": true
+   },
+   {
+    "id": "grid-reveal",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/grid-reveal.tsx",
+    "code": true
+   },
+   {
+    "id": "hook-sidebar",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/hook-sidebar.tsx",
+    "code": true
+   },
+   {
+    "id": "matrix-orb",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/matrix-orb.tsx",
+    "code": true
+   },
+   {
+    "id": "model-picker",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/model-picker.tsx",
+    "code": true
+   },
+   {
+    "id": "notification-bell",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/notification-bell.tsx",
+    "code": true
+   },
+   {
+    "id": "orbit-list",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/orbit-list.tsx",
+    "code": true
+   },
+   {
+    "id": "otp-input",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/otp-input.tsx",
+    "code": true
+   },
+   {
+    "id": "password-input",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/password-input.tsx",
+    "code": true
+   },
+   {
+    "id": "prompt-box",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/prompt-box.tsx",
+    "code": true
+   },
+   {
+    "id": "proximity-sidebar",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/proximity-sidebar.tsx",
+    "code": true
+   },
+   {
+    "id": "rail-toc",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/rail-toc.tsx",
+    "code": true
+   },
+   {
+    "id": "scratch-card",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/scratch-card.tsx",
+    "code": true
+   },
+   {
+    "id": "scroll-progress",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/scroll-progress.tsx",
+    "code": true
+   },
+   {
+    "id": "step-player",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/step-player.tsx",
+    "code": true
+   },
+   {
+    "id": "streaming-response",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/streaming-response.tsx",
+    "code": true
+   },
+   {
+    "id": "subscription-calendar",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/subscription-calendar.tsx",
+    "code": true
+   },
+   {
+    "id": "task-list",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/task-list.tsx",
+    "code": true
+   },
+   {
+    "id": "theme-selector",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/theme-selector.tsx",
+    "code": true
+   },
+   {
+    "id": "toast",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/toast.tsx",
+    "code": true
+   },
+   {
+    "id": "voice-note",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/voice-note.tsx",
+    "code": true
+   },
+   {
+    "id": "waitlist-envelope",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/waitlist-envelope.tsx",
+    "code": true
+   },
+   {
+    "id": "web-search",
+    "url": "https://raw.githubusercontent.com/swamimalode07/rare-ui/main/components/ui/web-search.tsx",
+    "code": true
+   }
+  ]
+ },
+ {
+  "id": "beautiful-ui",
+  "name": "Beautiful UI",
+  "url": "https://www.beautifului.dev/",
+  "license": "MIT",
+  "note": "Source mirror at github.com/TurboKach/ai-native-react-components. Components play their own demo loop: wire them to real state.",
+  "docs": [
+   {
+    "id": "approval-card",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/approval-card.tsx",
+    "code": true
+   },
+   {
+    "id": "chat",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/chat.tsx",
+    "code": true
+   },
+   {
+    "id": "code-block",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/code-block.tsx",
+    "code": true
+   },
+   {
+    "id": "context-cards",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/context-cards.tsx",
+    "code": true
+   },
+   {
+    "id": "diff-table",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/diff-table.tsx",
+    "code": true
+   },
+   {
+    "id": "filter-table",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/filter-table.tsx",
+    "code": true
+   },
+   {
+    "id": "fine-tune-card",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/fine-tune-card.tsx",
+    "code": true
+   },
+   {
+    "id": "insight-cards",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/insight-cards.tsx",
+    "code": true
+   },
+   {
+    "id": "loading-state",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/loading-state.tsx",
+    "code": true
+   },
+   {
+    "id": "prompt-bar",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/prompt-bar.tsx",
+    "code": true
+   },
+   {
+    "id": "recommendation-card",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/recommendation-card.tsx",
+    "code": true
+   },
+   {
+    "id": "records-table",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/records-table.tsx",
+    "code": true
+   },
+   {
+    "id": "search",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/search.tsx",
+    "code": true
+   },
+   {
+    "id": "selection-actions",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/selection-actions.tsx",
+    "code": true
+   },
+   {
+    "id": "sidebar-nav",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/sidebar-nav.tsx",
+    "code": true
+   },
+   {
+    "id": "streaming-text",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/streaming-text.tsx",
+    "code": true
+   },
+   {
+    "id": "task-rows",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/task-rows.tsx",
+    "code": true
+   },
+   {
+    "id": "thinking",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/thinking.tsx",
+    "code": true
+   },
+   {
+    "id": "tool-chips",
+    "url": "https://raw.githubusercontent.com/TurboKach/ai-native-react-components/main/components/tool-chips.tsx",
+    "code": true
+   }
+  ]
+ }
+]

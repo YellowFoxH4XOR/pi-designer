@@ -4,7 +4,10 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
+
+	"github.com/akki/pidesigner/internal/knowledge"
 )
 
 func (s *Server) handleKnowledge(w http.ResponseWriter, r *http.Request) {
@@ -12,8 +15,19 @@ func (s *Server) handleKnowledge(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 503, "design references unavailable")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"sources": s.Knowledge.List()})
+	s.writeKnowledge(w)
 }
+
+// writeKnowledge reports the design references and how much of each component
+// library's documentation is available offline.
+func (s *Server) writeKnowledge(w http.ResponseWriter) {
+	libraries := []knowledge.LibraryStatus{}
+	if s.Libraries != nil {
+		libraries = s.Libraries.Status()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sources": s.Knowledge.List(), "libraries": libraries})
+}
+
 func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -122,6 +136,11 @@ func (s *Server) handleKnowledgeSync(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
-	_ = s.Knowledge.Sync(ctx)
-	writeJSON(w, http.StatusOK, map[string]any{"sources": s.Knowledge.List()})
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = s.Knowledge.Sync(ctx) })
+	if s.Libraries != nil {
+		wg.Go(func() { _ = s.Libraries.SyncNow(ctx) })
+	}
+	wg.Wait()
+	s.writeKnowledge(w)
 }

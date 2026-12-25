@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/akki/pidesigner/internal/agents"
+	"github.com/akki/pidesigner/internal/devserver"
 	"github.com/akki/pidesigner/internal/model"
 	"github.com/akki/pidesigner/internal/project"
 	"github.com/akki/pidesigner/internal/prompt"
@@ -114,6 +115,9 @@ func (r *Runner) openTerminal(proj model.Project, req TerminalRequest, agent age
 	}
 	if piTools {
 		env = append(env, "PIDESIGNER_RENDER_DIR="+filepath.Join(r.cfg.RenderDir, proj.ID), "PIDESIGNER_RENDERER="+r.cfg.Renderer)
+		if r.catalog.Libraries != nil {
+			env = append(env, "PIDESIGNER_LIBRARY_DIR="+r.catalog.Libraries.Dir)
+		}
 	}
 
 	text := strings.TrimSpace(req.Prompt)
@@ -130,7 +134,7 @@ func (r *Runner) openTerminal(proj model.Project, req TerminalRequest, agent age
 		launch.Prompt = prompt.Turn(turn)
 	}
 	// Keep what the user has now restorable, whatever the agent does next.
-	r.checkpoint(proj.ID, "Before "+agent.Name)
+	r.checkpoint(proj.ID, "Before "+agent.Name, 0)
 
 	session, err := r.cfg.Terminals.Start(terminal.Options{
 		ProjectID: proj.ID, ConversationID: req.ConversationID,
@@ -204,8 +208,9 @@ func (r *Runner) saveTerminalPrompt(conversationID, text string) {
 	})
 }
 
-// recordTerminal saves a version whenever the project's files have changed and
-// settled, and once more when the terminal closes.
+// recordTerminal keeps one version per request. It is saved when the project's
+// files have changed and settled, updated while the agent goes on working (it
+// pauses to look at renders), and saved once more when the terminal closes.
 func (r *Runner) recordTerminal(projectID, agentName string, session *terminal.Session) {
 	proj, err := r.store.GetProject(projectID)
 	if err != nil {
@@ -216,40 +221,61 @@ func (r *Runner) recordTerminal(projectID, agentName string, session *terminal.S
 	defer ticker.Stop()
 	last := fingerprint(proj.Dir)
 	saved, changedAt := last, time.Now()
+	requests, version := session.Requests(), 0
 	for {
 		select {
 		case <-session.Done():
-			r.checkpoint(projectID, agentName)
+			if session.Requests() != requests {
+				version = 0
+			}
+			r.checkpoint(projectID, agentName, version)
 			return
 		case <-ticker.C:
+			asked := session.Requests()
 			now := fingerprint(proj.Dir)
+			if asked != requests {
+				// Finish the last request's version if its edits had not settled.
+				// Otherwise it is already saved, and a change seen only now
+				// belongs to the new request.
+				if last != saved {
+					r.checkpoint(projectID, agentName, version)
+					saved, last = now, now
+				}
+				requests, version = asked, 0
+			}
 			if now != last {
 				last, changedAt = now, time.Now()
 				continue
 			}
 			if now != saved && time.Since(changedAt) >= terminalSettle {
-				r.checkpoint(projectID, agentName)
+				version = r.checkpoint(projectID, agentName, version)
 				saved = now
 			}
 		}
 	}
 }
 
-// checkpoint refreshes the entry file and records a version if files changed.
-func (r *Runner) checkpoint(projectID, label string) {
+// checkpoint refreshes the entry file and records a version if files changed,
+// updating version replace unless it is 0. It returns the version to update next.
+func (r *Runner) checkpoint(projectID, label string, replace int) int {
 	proj, err := r.store.GetProject(projectID)
 	if err != nil {
-		return
+		return replace
 	}
 	pm := project.New(proj.Dir)
+	// An unfinished app may not build; its sources are still saved.
+	_ = devserver.Build(r.builds, proj.Dir)
 	if entry := pm.FindEntryFile(); entry != "" && entry != proj.EntryFile {
 		proj.EntryFile = entry
 		_ = r.store.UpdateProject(proj)
 	}
 	if r.cfg.Versions != nil {
-		_, _, _ = r.cfg.Versions.Snapshot(proj.ID, pm, versions.Meta{Label: label, Entry: proj.EntryFile})
+		if v, created, err := r.cfg.Versions.Snapshot(proj.ID, pm, versions.Meta{Label: label, Entry: proj.EntryFile, Replace: replace}); err == nil && created {
+			replace = v.N
+		}
 	}
 	r.hub.NotifyProjectChanged(proj.ID)
+	return replace
 }
 
 // fingerprint identifies the state of a project's files without reading them.

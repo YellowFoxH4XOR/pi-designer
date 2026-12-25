@@ -83,9 +83,10 @@ const assert = require('node:assert/strict');
     await page.getByText('Running', { exact: true }).waitFor();
     pass('closing saves a version and the terminal can be reopened');
 
-    await page.getByRole('button', { name: 'Select element to refine' }).click();
+    await page.getByRole('button', { name: 'Select elements to refine' }).click();
     await page.frameLocator('.preview-pane iframe').first().getByText('Built in the terminal').click();
     await page.locator('.refinement-target').waitFor();
+    await page.frameLocator('.preview-pane iframe').first().locator('[data-pidesigner-mark="1"]').waitFor();
     await page.locator('#studio-prompt').fill('tighten this heading');
     await page.getByRole('button', { name: 'Send message' }).click();
     await shows('tighten this heading');

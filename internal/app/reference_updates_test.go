@@ -35,10 +35,18 @@ func TestReferenceWorkerStartsImmediatelyRepeatsAndCancels(t *testing.T) {
 		<-r.Context().Done()
 		return nil, r.Context().Err()
 	})}
+	libraries, err := knowledge.OpenLibrary(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	libraries.Sources = []knowledge.LibrarySource{{ID: "kit", Docs: []knowledge.LibraryDoc{{ID: "dialog", URL: "https://example.org/dialog.md"}}}}
+	libraries.Client = &http.Client{Transport: referenceTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("# Dialog\n")), Header: http.Header{}}, nil
+	})}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})
-	go func() { defer close(done); runReferenceUpdates(ctx, m, time.Millisecond) }()
+	go func() { defer close(done); runReferenceUpdates(ctx, m, libraries, time.Millisecond) }()
 	select {
 	case <-started:
 	case <-time.After(2 * time.Second):
@@ -52,6 +60,9 @@ func TestReferenceWorkerStartsImmediatelyRepeatsAndCancels(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(m.Dir, "guide.md"))
 	if err != nil || string(b) != "# Startup guide\n" {
 		t.Fatalf("startup did not install guide: %q, %v", b, err)
+	}
+	if ready := libraries.Status()[0].Ready; len(ready) != 1 {
+		t.Fatalf("startup did not sync component documentation: %v", ready)
 	}
 	cancel()
 	select {

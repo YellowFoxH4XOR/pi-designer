@@ -148,6 +148,7 @@ type Session struct {
 	done    chan struct{}
 
 	writeMu sync.Mutex // keeps a paste and its Enter together
+	input   requestReader
 
 	mu       sync.Mutex
 	output   []byte
@@ -155,6 +156,7 @@ type Session struct {
 	viewed   bool
 	exited   bool
 	exitCode int
+	requests int
 }
 
 func start(opts Options) (*Session, error) {
@@ -267,8 +269,23 @@ func (s *Session) write(b []byte) error {
 	if !s.Running() {
 		return ErrExited
 	}
+	// Counted first, so work the program does in answer is never taken for
+	// part of the previous request.
+	if n := s.input.read(b); n > 0 {
+		s.mu.Lock()
+		s.requests += n
+		s.mu.Unlock()
+	}
 	_, err := s.tty.Write(b)
 	return err
+}
+
+// Requests counts what the user has asked for since the program started, from
+// the composer or by typing. The prompt it was started with is not counted.
+func (s *Session) Requests() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.requests
 }
 
 // Submit types a prompt as one paste and presses Enter.

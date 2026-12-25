@@ -17,7 +17,7 @@ export function Projects({ projects, open, onOpen, onNew, onDelete }: { projects
     <div class="page-heading"><div><h1>All projects</h1><p>A place for every idea, and every iteration.</p></div><button class="button primary" onClick={onNew}><Icon name="plus" size={17}/>New project</button></div>
     <div class="library-toolbar"><span>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span><SearchField value={search} onInput={setSearch} placeholder="Search projects"/></div>
     {!filtered.length ? <Empty icon="projects" title={search ? 'No projects found' : 'A clean canvas awaits'}><p>{search ? 'Try another project name.' : 'Start with a brief. Your agent will take it from there.'}</p>{!search && <button class="button primary" onClick={onNew}>Create a project<Icon name="plus" size={17}/></button>}</Empty> : <div class="project-grid">{filtered.map((p) => <div key={p.id} class="project-card-wrap"><button class="project-card" onClick={() => onOpen(p.id)}>
-      <div class="project-cover"><Icon name={p.skillId === 'web-clone' ? 'clone' : p.skillId === 'motion-design' ? 'motion' : p.skillId === 'simple-deck' ? 'deck' : 'web'} size={36}/><span>{p.entryFile ? 'Open prototype' : 'Ready for your first brief'}<Icon name="chevron" size={14}/></span></div>
+      <div class="project-cover"><Icon name={workflows.find((w) => w.id === p.skillId)?.icon || 'web'} size={36}/><span>{p.entryFile ? 'Open prototype' : 'Ready for your first brief'}<Icon name="chevron" size={14}/></span></div>
       <div class="project-card-meta"><strong>{p.name}</strong><small>{relativeDate(p.updatedAt)}</small></div><ProjectStatus activity={open[p.id]}/><p>{skillNames[p.skillId || ''] || 'Prototype'}{p.designSystemId ? ` · ${p.designSystemId.replace(/-/g, ' ')}` : ''}</p>
     </button><IconButton icon="trash" label={`Delete ${p.name}`} class="project-delete" onClick={() => setDeleting(p)}/></div>)}</div>}
     {deleting && <DeleteProjectDialog project={deleting} terminal={open[deleting.id]?.model || ''} onClose={() => setDeleting(null)} onDelete={async (p) => { await onDelete(p); setDeleting(null); }}/>}
@@ -62,6 +62,10 @@ function SystemDetail({ system, onBack, onUse, onError }: { system: DesignSystem
 }
 
 const skillDescriptions: Record<string, string> = {
+  'web-app': 'A complete web application: navigation, real screens, editable data and every state.',
+  'iphone-app': 'A complete app prototype with tab bars, pushes, sheets and gestures the way iOS does them.',
+  'android-app': 'A complete app prototype in Material 3, from navigation bar to snackbars.',
+  'mac-app': 'A complete desktop app prototype with a sidebar, toolbar, shortcuts, selection and undo.',
   'frontend-design': 'Always on: choose a distinctive direction and keep clear of generic defaults.',
   'motion-design': 'Shape animation, timing, typography, and visual continuity.',
   'web-clone': 'Inspect a reference website and rebuild its structure and interactions.',

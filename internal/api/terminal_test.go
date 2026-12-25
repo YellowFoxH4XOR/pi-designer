@@ -16,7 +16,7 @@ type quietHub struct{}
 
 func (quietHub) NotifyProjectChanged(string) {}
 
-func TestSettledEditsBecomeAVersionWhileTheTerminalStaysOpen(t *testing.T) {
+func TestEachRequestKeepsOneVersion(t *testing.T) {
 	interval, settle := terminalScanInterval, terminalSettle
 	terminalScanInterval, terminalSettle = 20*time.Millisecond, 150*time.Millisecond
 	defer func() { terminalScanInterval, terminalSettle = interval, settle }()
@@ -70,9 +70,48 @@ func TestSettledEditsBecomeAVersionWhileTheTerminalStaysOpen(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	page := filepath.Join(dir, "index.html")
+	saved := func(count int, body string) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+			got, _, err := history.ReadFile("proj_1", count, "index.html")
+			all, _ := history.List("proj_1")
+			if err == nil && string(got) == body && len(all) == count {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%d versions, the last with %q; want %d with %q", len(all), got, count, body)
+			}
+		}
+	}
+	write := func(body string) {
+		t.Helper()
+		if err := os.WriteFile(page, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The agent pauses to look at its work, then fixes it: still one request.
+	write("fixed")
+	saved(1, "fixed")
+	// Approving a command is an answer, not a request.
+	_ = session.Write([]byte("1\r"))
+	write("approved")
+	saved(1, "approved")
+	// A new request keeps the finished design and starts another version.
+	_ = session.Write([]byte("make it blue\r"))
+	write("blue")
+	saved(2, "blue")
+	if got, _, _ := history.ReadFile("proj_1", 1, "index.html"); string(got) != "approved" {
+		t.Fatalf("version 1 = %q after the next request", got)
+	}
+	// Edits that have not settled when the next request arrives are not lost.
+	write("bluer")
+	time.Sleep(2 * terminalScanInterval)
+	_ = session.Write([]byte("now green\r"))
+	saved(2, "bluer")
+	write("green")
+	time.Sleep(2 * terminalScanInterval)
 	session.Stop()
 	<-recorded
-	if all, _ := history.List("proj_1"); len(all) != 1 {
-		t.Fatalf("closing without changes saved again: %d versions", len(all))
-	}
+	saved(3, "green")
 }
