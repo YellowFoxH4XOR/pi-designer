@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { api, previewURL, projectExportURL, versionDownloadURL, versionPreviewURL, type ArtifactVersion, type FileEntry, type Project } from '../api';
+import { api, previewURL, projectExportURL, versionDownloadURL, versionPreviewURL, type ArtifactVersion, type DevServerStatus, type FileEntry, type Project } from '../api';
 import { canLeaveSource, frames, type Frame } from '../state';
 import { copyText, Empty, IconButton } from './common';
 import { Icon } from './Icon';
@@ -7,9 +7,9 @@ import { completeSourceSave } from '../source-editor-save';
 import { ElementPicker, type RefinementTarget } from './ElementPicker';
 
 export interface FileChange { path: string; kind: string; stamp: string }
-export function PreviewPane({ project, files, frame, onFrame, changes, busy, activityLabel, onError, versions = [], viewing = null, onView, onRestore, onPick, expanded = false, onExpand, onClose }: {
+export function PreviewPane({ project, files, frame, onFrame, changes, agent, onError, versions = [], viewing = null, onView, onRestore, onPick, expanded = false, onExpand, onClose }: {
   project: Project; files: FileEntry[]; frame: Frame; onFrame: (f: Frame) => void;
-  changes: FileChange[]; busy: boolean; activityLabel?: string; onError: (s: string) => void;
+  changes: FileChange[]; /** The agent whose terminal is open. */ agent?: string; onError: (s: string) => void;
   /** Saved versions, oldest first; viewing is a version number or null for the live files. */
   versions?: ArtifactVersion[]; viewing?: number | null; onView?: (n: number | null) => void;
   onRestore?: (n: number) => Promise<void>; expanded?: boolean; onExpand?: () => void; onClose?: () => void;
@@ -28,6 +28,12 @@ export function PreviewPane({ project, files, frame, onFrame, changes, busy, act
   const [bounds, setBounds] = useState({ width: 900, height: 700 });
   const stage = useRef<HTMLDivElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
+  const [devState, setDevState] = useState<{ project: string; status: DevServerStatus }>({ project: project.id, status: { state: 'none' } });
+  const [devRetry, setDevRetry] = useState(0);
+  // A Vite app is served by its own dev server. Saved versions are static files, so they never use it.
+  const dev: DevServerStatus = !shown && devState.project === project.id ? devState.status : { state: 'none' };
+  const devLive = dev.state === 'running' && dev.url ? dev.url : '';
+  const hasSavedVersion = !!shown;
   const htmlFiles = shown ? shown.files.filter((f) => /\.html?$/i.test(f)).map((path) => ({ path })) : files.filter((f) => /\.html?$/i.test(f.path));
   const hasEntry = htmlFiles.some((f) => f.path === entry);
   useEffect(() => {
@@ -41,7 +47,24 @@ export function PreviewPane({ project, files, frame, onFrame, changes, busy, act
     ro.observe(element); return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    if (!changes.length || shown) return;
+    if (hasSavedVersion) return;
+    let active = true, timer = 0;
+    const poll = async () => {
+      let next = 10_000;
+      try {
+        const status = await api.devServer(project.id);
+        if (!active) return;
+        setDevState({ project: project.id, status });
+        if (status.state !== 'running' && status.state !== 'none') next = 2_000;
+      } catch { if (!active) return; }
+      timer = window.setTimeout(poll, next);
+    };
+    // New or changed files may have installed dependencies or fixed a failure, so ask again soon.
+    timer = window.setTimeout(poll, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [project.id, hasSavedVersion, files, changes, devRetry]);
+  useEffect(() => {
+    if (!changes.length || shown || dev.state !== 'none') return; // Vite hot-reloads its own frame
     if (changes.some((c) => c.kind !== 'css')) setReload((n) => n + 1);
     else iframe.current?.contentWindow?.postMessage({ source: 'pidesigner', type: 'css-update', files: changes.map((c) => ({ ...c, name: c.path.split('/').pop() })) }, '*');
   }, [changes]);
@@ -51,6 +74,10 @@ export function PreviewPane({ project, files, frame, onFrame, changes, busy, act
     if (next !== view && canLeaveSource()) setView(next);
   }
   const src = shown ? versionPreviewURL(project.id, shown.n, entry) : `${previewURL(project.id, entry)}?revision=${reload}`;
+  function reloadFrame() {
+    if (devLive && iframe.current) iframe.current.src = devLive; // a sandboxed cross-origin frame can only be reloaded by navigating it
+    else setReload((n) => n + 1);
+  }
   const step = (delta: number) => {
     const next = versions[position + delta];
     onView?.(next?.n ?? null);
@@ -67,10 +94,10 @@ export function PreviewPane({ project, files, frame, onFrame, changes, busy, act
     try { await onRestore(shown.n); } finally { setRestoring(false); }
   }
   const downloadLabel = shown ? `Download version ${shown.n}` : 'Export current project';
-  const canDownload = !!shown || (!dirty && !busy && files.length > 0);
+  const canDownload = !!shown || (!dirty && files.length > 0);
   return <section class={`preview-pane ${expanded ? 'expanded' : ''}`} aria-label="Design canvas">
     <div class="canvas-tabs artifact-header">
-      <span class="artifact-title"><Icon name="file" size={15}/>{htmlFiles.length > 1
+      <span class="artifact-title"><Icon name="file" size={15}/>{dev.state !== 'none' ? <span title={dev.dir === '.' ? 'App at the project root' : `App in ${dev.dir}/`}>{dev.dir && dev.dir !== '.' ? `${dev.dir}/` : 'Live app'}</span> : htmlFiles.length > 1
         ? <select aria-label="Artifact file" value={entry} onChange={(e) => setEntry(e.currentTarget.value)}>{htmlFiles.map((f) => <option key={f.path} value={f.path}>{f.path}</option>)}</select>
         : <span>{entry}</span>}</span>
       {versions.length > 0 && <div class="version-nav" role="group" aria-label="Versions">
@@ -81,28 +108,31 @@ export function PreviewPane({ project, files, frame, onFrame, changes, busy, act
         </select>
         <IconButton icon="chevron" label="Next version" onClick={() => step(1)} disabled={!shown}/>
       </div>}
-      <span class="canvas-tab-note">{busy ? activityLabel || 'Starting pi' : shown ? `Saved ${new Date(shown.createdAt).toLocaleString()}` : 'Project files'}</span>
+      <span class="canvas-tab-note">{shown ? `Saved ${new Date(shown.createdAt).toLocaleString()}` : 'Project files'}</span>
       <div class="artifact-actions">
         <IconButton icon={copied ? 'check' : 'copy'} label={copied ? 'Copied' : `Copy ${entry} source`} onClick={() => void copySource()} disabled={!hasEntry}/>
         {canDownload ? <a class="icon-button" href={shown ? versionDownloadURL(project.id, shown.n) : projectExportURL(project.id)} download aria-label={downloadLabel} title={`${downloadLabel} (.zip)`} onClick={e => {
           if (window.__pidesignerNative && window.webkit?.messageHandlers?.pidesigner) {
             e.preventDefault(); window.webkit.messageHandlers.pidesigner.postMessage({action: 'exportArchive', project: project.id, slug: project.slug, version: shown?.n ?? null});
           }
-        }}><Icon name="download" size={17}/></a> : <IconButton icon="download" label={dirty ? 'Save changes before exporting' : busy ? 'Export available when pi finishes' : 'Nothing to export yet'} onClick={() => {}} disabled/>}
+        }}><Icon name="download" size={17}/></a> : <IconButton icon="download" label={dirty ? 'Save changes before exporting' : 'Nothing to export yet'} onClick={() => {}} disabled/>}
         {onExpand && <IconButton icon={expanded ? 'collapse' : 'expand'} label={expanded ? 'Show the conversation' : 'Expand the canvas'} onClick={onExpand}/>}
         {onClose && <IconButton icon="close" label="Close the canvas" onClick={() => { if (canLeaveSource()) onClose(); }}/>}
       </div>
     </div>
-    {shown && <div class="version-banner" role="status"><Icon name="history" size={15}/><span>You’re viewing version {shown.n} of {versions.length}{shown.label ? ` · ${shown.label}` : ''}. pi edits the current project files.</span><button class="button secondary small" onClick={() => onView?.(null)}>Back to current files</button><button class="button primary small" onClick={() => void restore()} disabled={busy || restoring}>{restoring ? 'Restoring…' : 'Restore this version'}</button></div>}
+    {shown && <div class="version-banner" role="status"><Icon name="history" size={15}/><span>You’re viewing version {shown.n} of {versions.length}{shown.label ? ` · ${shown.label}` : ''}. Agents edit the current project files.</span><button class="button secondary small" onClick={() => onView?.(null)}>Back to current files</button><button class="button primary small" onClick={() => void restore()} disabled={restoring}>{restoring ? 'Restoring…' : 'Restore this version'}</button></div>}
     <div class="canvas-toolbar"><div class="segmented view-switch" aria-label="Canvas view">{(['preview', 'code'] as const).map((v) => <button key={v} aria-pressed={view === v} class={view === v ? 'active' : ''} onClick={() => switchView(v)}><Icon name={v === 'preview' ? 'eye' : 'code'} size={16}/>{v === 'preview' ? 'Preview' : 'Code'}</button>)}</div>
-      {view === 'preview' && hasEntry && !shown && !busy && <ElementPicker key={entry} iframe={iframe} project={project.id} files={files} frame={frame} onPick={onPick}/>}
-      {view === 'preview' && <><div class="toolbar-divider"/><div class="device-switch" aria-label="Preview device">{(Object.keys(frames) as Frame[]).map((id) => <button key={id} class={frame === id ? 'active' : ''} aria-label={`${frames[id].label} preview`} title={`${frames[id].label} · ${frames[id].w} × ${frames[id].h}`} aria-pressed={frame === id} onClick={() => onFrame(id)}><Icon name={id} size={17}/><span>{frames[id].label}</span></button>)}</div><div class="canvas-actions"><button class="fit-button" onClick={() => setFit(!fit)} title={fit ? 'Show at actual size' : 'Fit to canvas'}>{fit ? 'Fit' : '100%'}<span>{Math.round(scale * 100)}%</span></button><IconButton icon="refresh" label="Reload prototype" onClick={() => setReload((n) => n + 1)} disabled={!hasEntry || !!shown}/>{hasEntry && <a class="icon-button" aria-label="Open preview in browser" title="Open preview in browser" href={shown ? versionPreviewURL(project.id, shown.n, entry) : previewURL(project.id, entry)} target="_blank" rel="noreferrer"><Icon name="external" size={17}/></a>}</div></>}
+      {view === 'preview' && dev.state !== 'none' && <button class="fit-button pick-element" aria-label="Select element to refine" title="Not available for live app previews" disabled><Icon name="message" size={16}/>Refine</button>}
+      {view === 'preview' && dev.state === 'none' && hasEntry && !shown && <ElementPicker key={entry} iframe={iframe} project={project.id} files={files} frame={frame} onPick={onPick}/>}
+      {view === 'preview' && <><div class="toolbar-divider"/><div class="device-switch" aria-label="Preview device">{(Object.keys(frames) as Frame[]).map((id) => <button key={id} class={frame === id ? 'active' : ''} aria-label={`${frames[id].label} preview`} title={`${frames[id].label} · ${frames[id].w} × ${frames[id].h}`} aria-pressed={frame === id} onClick={() => onFrame(id)}><Icon name={id} size={17}/><span>{frames[id].label}</span></button>)}</div><div class="canvas-actions"><button class="fit-button" onClick={() => setFit(!fit)} title={fit ? 'Show at actual size' : 'Fit to canvas'}>{fit ? 'Fit' : '100%'}<span>{Math.round(scale * 100)}%</span></button><IconButton icon="refresh" label="Reload prototype" onClick={reloadFrame} disabled={devLive ? false : !hasEntry || !!shown || dev.state !== 'none'}/>{(devLive || (hasEntry && dev.state === 'none')) && <a class="icon-button" aria-label="Open preview in browser" title="Open preview in browser" href={devLive || (shown ? versionPreviewURL(project.id, shown.n, entry) : previewURL(project.id, entry))} target="_blank" rel="noreferrer"><Icon name="external" size={17}/></a>}</div></>}
     </div>
     <div ref={stage} class={`canvas-stage ${view === 'code' ? 'hidden' : ''} ${fit ? 'fit' : 'actual-size'}`}>
-      {!hasEntry ? <Empty icon="web" title={busy ? 'Your idea is taking shape' : 'A canvas for your idea'}><p>{busy ? 'The preview will appear as soon as pi writes the first page.' : 'Describe what you want to build in the conversation.'}</p>{busy && <span class="working-indicator"><i/><i/><i/></span>}</Empty> : <div class={`device-viewport frame-${frame}`} style={{ width: f.w * scale, height: f.h * scale }}><iframe ref={iframe} title={`${f.label} prototype · ${f.w} by ${f.h}${shown ? ` · version ${shown.n}` : ''}`} sandbox="allow-scripts allow-forms" src={src} style={{ width: f.w, height: f.h, transform: `scale(${scale})` }}/></div>}
+      {dev.state === 'waiting' || dev.state === 'starting' ? <Empty icon="web" title={dev.state === 'waiting' ? 'Installing dependencies…' : 'Starting the app preview…'}><p>{dev.state === 'waiting' ? 'The live preview starts once your agent has run npm install.' : 'The app appears here in a few seconds and updates as your agent edits it.'}</p><span class="working-indicator"><i/><i/><i/></span></Empty>
+        : dev.state === 'failed' ? <Empty icon="web" title="The app preview stopped"><pre class="devserver-error" tabIndex={0} aria-label="Dev server output">{dev.error || dev.message}</pre><button class="button secondary small" onClick={() => setDevRetry((n) => n + 1)}>Retry</button></Empty>
+        : !hasEntry && !devLive ? <Empty icon="web" title={agent ? 'Your idea is taking shape' : 'A canvas for your idea'}><p>{agent ? `The preview will appear as soon as ${agent} writes the first page.` : 'Describe what you want to build in the conversation.'}</p>{agent && <span class="working-indicator"><i/><i/><i/></span>}</Empty> : <div class={`device-viewport frame-${frame}`} style={{ width: f.w * scale, height: f.h * scale }}><iframe ref={iframe} title={`${f.label} ${devLive ? 'app' : 'prototype'} · ${f.w} by ${f.h}${shown ? ` · version ${shown.n}` : ''}`} sandbox="allow-scripts allow-forms" src={devLive || src} style={{ width: f.w, height: f.h, transform: `scale(${scale})` }}/></div>}
     </div>
-    {view === 'code' && (shown ? <VersionSource key={shown.n} projectId={project.id} version={shown} defaultFile={entry} onError={onError}/> : <SourceEditor projectId={project.id} files={files} defaultFile={entry} busy={busy} onDirty={setDirty} onError={onError}/>)}
-    <div class="canvas-status"><span><span class={`status-dot ${busy ? 'working' : ''}`}/>{busy ? 'Updating your design' : shown ? `Version ${shown.n} · read-only` : 'Local preview'}</span><span>{view === 'preview' ? `${f.w} × ${f.h}` : `${shown ? shown.files.length : files.length} files`}<span class="status-separator"/>{shown ? 'Saved version' : dirty ? 'Unsaved changes' : 'Changes saved in your project'}</span></div>
+    {view === 'code' && (shown ? <VersionSource key={shown.n} projectId={project.id} version={shown} defaultFile={entry} onError={onError}/> : <SourceEditor projectId={project.id} files={files} defaultFile={entry} onDirty={setDirty} onError={onError}/>)}
+    <div class="canvas-status"><span><span class="status-dot"/>{shown ? `Version ${shown.n} · read-only` : devLive ? 'Live app · hot reload' : 'Local preview'}</span><span>{view === 'preview' ? `${f.w} × ${f.h}` : `${shown ? shown.files.length : files.length} files`}<span class="status-separator"/>{shown ? 'Saved version' : dirty ? 'Unsaved changes' : 'Changes saved in your project'}</span></div>
   </section>;
 }
 /** Read-only source of a saved version: it cannot be edited, only restored. */
@@ -119,7 +149,7 @@ function VersionSource({ projectId, version, defaultFile, onError }: { projectId
   }, [projectId, version.n, selected]);
   return <div class="source-editor"><aside class="source-tree" aria-label={`Files in version ${version.n}`}><h3>Version {version.n}</h3>{textFiles.map((f) => <button key={f} class={f === selected ? 'active' : ''} onClick={() => setSelected(f)}><Icon name="file" size={14}/><span>{f}</span></button>)}</aside><div class="source-main"><div class="source-toolbar"><span>{selected} · read-only</span></div><textarea class="code-input" aria-label={`Source for ${selected} in version ${version.n}`} spellcheck={false} readOnly value={content}/></div></div>;
 }
-function SourceEditor({ projectId, files, defaultFile, busy, onDirty, onError }: { projectId: string; files: FileEntry[]; defaultFile: string; busy: boolean; onDirty: (b: boolean) => void; onError: (s: string) => void }) {
+function SourceEditor({ projectId, files, defaultFile, onDirty, onError }: { projectId: string; files: FileEntry[]; defaultFile: string; onDirty: (b: boolean) => void; onError: (s: string) => void }) {
   const [selected, setSelected] = useState(defaultFile);
   const [content, setContent] = useState('');
   const [original, setOriginal] = useState('');
@@ -184,7 +214,7 @@ function SourceEditor({ projectId, files, defaultFile, busy, onDirty, onError }:
     return () => { active = false; };
   }, [projectId, selected]);
   async function save() {
-    if (!dirty || savingRef.current || busy) return;
+    if (!dirty || savingRef.current) return;
     const request = {
       projectId,
       filePath: selected,
@@ -215,5 +245,5 @@ function SourceEditor({ projectId, files, defaultFile, busy, onDirty, onError }:
       if (mountedRef.current) setSaving(false);
     }
   }
-  return <div class="source-editor"><aside class="source-tree" aria-label="Project files"><h3>Files</h3>{files.map((f) => <button key={f.path} disabled={!editableFiles.includes(f) || saving} class={f.path === selected ? 'active' : ''} onClick={() => chooseFile(f.path)}><Icon name="file" size={14}/><span>{f.path}</span></button>)}</aside><div class="source-main"><div class="source-toolbar"><span>{selected}{dirty ? ' · Unsaved' : ''}</span><button class="button primary small" disabled={!dirty || saving || busy || loading} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</button></div>{failure ? <p class="inline-error" role="alert">{failure}</p> : loading ? <div class="loading-state">Loading source…</div> : !editableFiles.length ? <Empty icon="code" title="No source files yet"><p>Files appear here as pi builds your design.</p></Empty> : <textarea class="code-input" aria-label={`Source for ${selected}`} spellcheck={false} readOnly={busy} value={content} onInput={(e) => { contentRef.current = e.currentTarget.value; setContent(e.currentTarget.value); }} onKeyDown={(e) => { if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void save(); } }}/>}</div></div>;
+  return <div class="source-editor"><aside class="source-tree" aria-label="Project files"><h3>Files</h3>{files.map((f) => <button key={f.path} disabled={!editableFiles.includes(f) || saving} class={f.path === selected ? 'active' : ''} onClick={() => chooseFile(f.path)}><Icon name="file" size={14}/><span>{f.path}</span></button>)}</aside><div class="source-main"><div class="source-toolbar"><span>{selected}{dirty ? ' · Unsaved' : ''}</span><button class="button primary small" disabled={!dirty || saving || loading} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</button></div>{failure ? <p class="inline-error" role="alert">{failure}</p> : loading ? <div class="loading-state">Loading source…</div> : !editableFiles.length ? <Empty icon="code" title="No source files yet"><p>Files appear here as your agent builds your design.</p></Empty> : <textarea class="code-input" aria-label={`Source for ${selected}`} spellcheck={false} value={content} onInput={(e) => { contentRef.current = e.currentTarget.value; setContent(e.currentTarget.value); }} onKeyDown={(e) => { if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void save(); } }}/>}</div></div>;
 }

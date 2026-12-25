@@ -72,9 +72,6 @@ async function run(text) {
     const todos=Array.from({length:60},(_,i)=>({content:`Design step ${i+1}: verify a detailed layout, interaction, and accessibility state.`,status:i<20?'completed':i===20?'in_progress':'pending'}));
     send({type:'tool_execution_start',toolCallId:'plan-stress',toolName:'todo_write',args:{todos}});
     send({type:'tool_execution_end',toolCallId:'plan-stress',toolName:'todo_write',result:{content:[{type:'text',text:'Plan recorded'}]},isError:false});
-    const critique={round:1,composite:7.5,decision:'revise',panelists:['critic','brand','a11y','copy'].map(role=>({role,score:7.5,notes:'Review this fixture carefully. '.repeat(20),mustFix:['Keep long content inside the correct scroll panel.']}))};
-    send({type:'tool_execution_start',toolCallId:'critique-stress',toolName:'submit_critique',args:{}});
-    send({type:'tool_execution_end',toolCallId:'critique-stress',toolName:'submit_critique',result:{content:[{type:'text',text:'Critique recorded'}],details:critique},isError:false});
   }
   send({ type: 'auto_retry_start', attempt: 1, maxAttempts: 3, delayMs: 20, errorMessage: 'Fixture transient error' });
   await sleep(20); send({ type: 'auto_retry_end', success: true, attempt: 1 });

@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/akki/pidesigner/internal/model"
 )
 
 // handleActiveProject records Studio's current selection for MCP defaults.
@@ -67,22 +65,6 @@ func (s *Server) handleSkillDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"content": string(b)})
-}
-
-func (s *Server) handleRuns(w http.ResponseWriter, r *http.Request) {
-	p, _, ok := s.resolveProject(w, r)
-	if !ok {
-		return
-	}
-	runs, err := s.Store.ListRuns(p.ID)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	if runs == nil {
-		runs = []model.Run{}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"runs": runs})
 }
 
 func (s *Server) handleConnection(w http.ResponseWriter, r *http.Request) {

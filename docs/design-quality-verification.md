@@ -1,10 +1,12 @@
 # Independent jury verification — 2026-10-24
 
+> Historical record. The in-loop critique panel and jury described here were removed when generation moved to the fast build protocol; `scripts/design-bench.cjs` keeps its external judge.
+
 ## Scope
 
 Completed the interrupted independent-jury benchmark work. The daemon still delegates all inference to the installed pi; no provider credentials or direct provider calls were added. No installed app was replaced or restarted, and no user project data was changed.
 
-The benchmark now sets the daemon's `PIDESIGNER_JURY_MODEL` to its configured judge, preserves full per-round reviews, and writes an initial recovery record with data directory/project/run IDs before polling. Its HTML report distinguishes panel scores from jury scores and exposes per-round feedback. Both jury paths reject malformed, missing or out-of-range scores rather than silently accepting them. The critique schema now permits the documented `none` signature response.
+The benchmark now sets the daemon's jury-model environment override to its configured judge, preserves full per-round reviews, and writes an initial recovery record with data directory/project/run IDs before polling. Its HTML report distinguishes panel scores from jury scores and exposes per-round feedback. Both jury paths reject malformed, missing or out-of-range scores rather than silently accepting them. The critique schema now permits the documented `none` signature response.
 
 ## Checks
 
@@ -39,7 +41,7 @@ Independent review adds real inference cost and latency. If it cannot run or its
 
 Changes:
 - Jury issues now prevent `ship`, even with a passing overall score. After three unresolved rounds the result remains `ship_with_issues`. Blank issue strings do not create artificial blockers.
-- The runner passes the configured project entry to the extension. Independent review uses it, or the most recently rendered file for a new project, with `index.html` as the final default. `submit_critique.path` can select another entry. Realpath confinement rejects traversal and escaping symlinks.
+- The runner passes the configured project entry to the extension. Independent review uses it, or the most recently rendered file for a new project, with `index.html` as the final default. the critique tool's path argument can select another entry. Realpath confinement rejects traversal and escaping symlinks.
 - Version restore validates paths, blob hashes and size limits and stages the entire target before mutation. Current files are backed up on disk. A write/delete failure rolls back touched files, original permissions and newly created directories; rollback failures retain the backup and return its recovery path.
 - The API saves pre-restore manual edits as a version, making those edits recoverable after a successful restore.
 

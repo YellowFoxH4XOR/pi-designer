@@ -4,6 +4,9 @@ export interface Project {
   id: string; name: string; slug: string; designSystemId?: string; skillId?: string;
   entryFile?: string; createdAt: string; updatedAt: string;
 }
+/** Live preview of a bundler app (Vite) that the daemon runs on a loopback port. */
+export type DevServerState = 'none' | 'waiting' | 'starting' | 'running' | 'failed';
+export interface DevServerStatus { state: DevServerState; url?: string; dir?: string; message?: string; error?: string }
 export interface FileEntry { name: string; path: string; size: number; kind: string; mime?: string }
 export interface DesignSystem {
   id: string; name: string; category?: string; description?: string; slug: string;
@@ -15,37 +18,14 @@ export interface SystemContext {
 export interface Skill { id: string; name: string; description?: string; mode?: string; hasScripts: boolean }
 export interface Message { id: string; conversationId: string; role: string; content: string; createdAt: string }
 export interface Conversation { id: string; title: string; projectId: string }
-export type TodoStatus = 'pending' | 'in_progress' | 'completed';
-export interface Todo { content: string; status: TodoStatus }
-export interface Render {
-  viewport: 'web' | 'desktop' | 'mobile' | string; path?: string; image: string;
-  overflowX?: boolean; errors?: number; slide?: number; at?: number;
-}
-export type CritiqueRole = 'designer' | 'critic' | 'brand' | 'a11y' | 'copy';
-export type CritiqueDecision = 'revise' | 'ship' | 'ship_with_issues';
-export interface CritiquePanelist { role: CritiqueRole; score?: number; notes: string; mustFix: string[] }
-export interface JuryReview { model: string; scores: { design: number; usability: number; creativity: number; content: number }; overall: number; verdict: string; issues: string[] }
-export interface Critique { round: number; composite: number; selfComposite?: number; decision: CritiqueDecision; signatureMoment?: string; panelists: CritiquePanelist[]; jury?: JuryReview }
-export interface Run {
-  id: string; projectId: string; conversationId?: string;
-  status: 'running' | 'succeeded' | 'failed' | 'canceled'; error?: string; startedAt: string;
-  todos?: Todo[]; renders?: Render[]; critiques?: Critique[];
-}
-export interface PiRuntime { bin: string; version?: string; minVersion: string; supported: boolean; error?: string }
-/** piBin is set only when the detected pi is supported; pi holds the details. */
-export interface Health { ok: boolean; piBin: string; pi: PiRuntime; projectRoot: string; designSystems: number; skills: number }
-/** One saved state of a project's files, recorded after each pi turn. */
+export interface Health { ok: boolean; projectRoot: string; designSystems: number; skills: number }
+/** One saved state of a project's files, recorded when an agent's edits settle. */
 export interface ArtifactVersion { n: number; runId?: string; messageId?: string; label?: string; entry?: string; createdAt: string; changed: string[]; removed?: string[]; files: string[] }
-export interface AgentModel { id: string; provider: string; name: string; reasoning: boolean; contextWindow?: number }
-export interface ModelCatalog { models: AgentModel[]; current?: AgentModel; thinkingLevels: string[] }
+/** A coding agent CLI πDesigner can open in Studio's terminal. */
+export interface Agent { id: string; name: string; installed: boolean; bin?: string; version?: string; install: string; docs: string }
+export interface TerminalStatus { state: 'none' | 'running' | 'exited'; agent?: string; agentName?: string; conversationId?: string; startedAt?: string; exitCode: number }
 export interface Connection { available: boolean; config: Record<string, unknown> }
 export interface KnowledgeSource { id: string; name: string; url: string; documentUrl?: string; note: string; group?: string; useFor?: string; license?: string; installedHash?: string; previousHash?: string; availableHash?: string; checkedAt?: string; updated: boolean; error?: string }
-export interface AgentEvent {
-  version?: number; contentIndex?: number; seq: number; runId: string; at: number; type: string; text?: string; tool?: string; toolCallId?: string; args?: Record<string, unknown>; isError?: boolean;
-  output?: string; durationMs?: number; data?: any;
-  todos?: Todo[]; render?: Render; critique?: Critique;
-}
-
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } });
   const contentType = res.headers.get('content-type') || '';
@@ -57,19 +37,19 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (body: unknown, method = 'POST') => ({ method, body: JSON.stringify(body) });
 const projectPath = (id: string) => `/api/projects/${encodeURIComponent(id)}`;
 export const api = {
-  health: (recheck = false) => req<Health>(`/api/health${recheck ? '?recheck=1' : ''}`),
+  health: () => req<Health>('/api/health'),
   activity: () => req<{ activities: Activity[]; projects: string }>('/api/activity'),
-  runLog: (id: string, after = 0) => req<{ events: AgentEvent[] }>(`/api/runs/${encodeURIComponent(id)}/log?after=${after}`),
-  runActivity: (id: string) => req<{ activity: Activity }>(`/api/runs/${encodeURIComponent(id)}/activity`),
-  respondUI: (id: string, body: { id: string; value?: string; confirmed?: boolean; cancelled?: boolean }) => req(`/api/runs/${encodeURIComponent(id)}/ui-response`, json(body)),
   connection: () => req<Connection>('/api/connection'),
   knowledge: () => req<{ sources: KnowledgeSource[] }>('/api/knowledge'),
   syncKnowledge: () => req<{ sources: KnowledgeSource[] }>('/api/knowledge/sync', { method: 'POST' }),
   rollbackKnowledge: (id: string) => req<KnowledgeSource>(`/api/knowledge/${encodeURIComponent(id)}/rollback`, { method: 'POST' }),
-  preferences: () => req<{ model: string; thinking: string }>('/api/preferences'),
-  savePreferences: (p: { model: string; thinking: string }) => req<{ model: string; thinking: string }>('/api/preferences', json(p, 'PUT')),
-  models: (refresh = false) => req<ModelCatalog>(`/api/models${refresh ? '?refresh=1' : ''}`),
-  thinkingLevels: (model: string) => req<{ levels: string[] }>(`/api/models/thinking?model=${encodeURIComponent(model)}`),
+  preferences: () => req<{ agent?: string }>('/api/preferences'),
+  saveAgent: (agent: string) => req<{ agent?: string }>('/api/preferences', json({ agent }, 'PUT')),
+  agents: (recheck = false) => req<{ agents: Agent[] }>(`/api/agents${recheck ? '?recheck=1' : ''}`),
+  terminal: (id: string) => req<TerminalStatus>(`${projectPath(id)}/terminal`),
+  startTerminal: (id: string, body: { agent: string; conversationId?: string; prompt?: string; viewport?: string }) => req<TerminalStatus>(`${projectPath(id)}/terminal`, json(body)),
+  stopTerminal: (id: string) => req<TerminalStatus>(`${projectPath(id)}/terminal`, { method: 'DELETE' }),
+  promptTerminal: (id: string, prompt: string) => req(`${projectPath(id)}/terminal/prompt`, json({ prompt })),
   projects: () => req<{ projects: Project[] }>('/api/projects'),
   selectProject: (projectId: string) => req<{ projectId: string }>('/api/active-project', json({ projectId }, 'PUT')),
   createProject: (body: { name: string; designSystemId?: string; skillId?: string }) =>
@@ -78,6 +58,7 @@ export const api = {
   updateProject: (p: Project) => req<{ project: Project }>(projectPath(p.id), json(pickProject(p), 'PATCH')),
   deleteProject: (id: string) => req<{ deleted: string }>(projectPath(id), { method: 'DELETE' }),
   files: (id: string) => req<{ files: FileEntry[] }>(`${projectPath(id)}/files`),
+  devServer: (id: string) => req<DevServerStatus>(`${projectPath(id)}/devserver`),
   versions: (id: string) => req<{ versions: ArtifactVersion[] }>(`${projectPath(id)}/versions`),
   restoreVersion: (id: string, n: number) => req<{ version: ArtifactVersion }>(`${projectPath(id)}/versions/${n}/restore`, { method: 'POST' }),
   file: (id: string, path: string) => req<{ content: string }>(`${projectPath(id)}/file?path=${encodeURIComponent(path)}`),
@@ -85,27 +66,12 @@ export const api = {
   conversations: (id: string) => req<{ conversations: Conversation[] }>(`${projectPath(id)}/conversations`),
   createConversation: (id: string) => req<{ conversation: Conversation }>(`${projectPath(id)}/conversations`, json({ title: 'New conversation' })),
   messages: (id: string) => req<{ messages: Message[] }>(`/api/conversations/${encodeURIComponent(id)}/messages`),
-  chat: (id: string, body: Record<string, unknown>) => req<{ runId: string }>(`${projectPath(id)}/chat`, json(body)),
-  runs: (id: string) => req<{ runs: Run[] }>(`${projectPath(id)}/runs`),
-  run: (id: string) => req<{ run: Run }>(`/api/runs/${encodeURIComponent(id)}`),
-  cancelRun: (id: string) => req(`/api/runs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
   systems: () => req<{ designSystems: DesignSystem[] }>('/api/design-systems'),
   system: (id: string) => req<SystemContext>(`/api/design-systems/${encodeURIComponent(id)}/context`),
   skills: () => req<{ skills: Skill[] }>('/api/skills'),
   skillDocument: (id: string) => req<{ content: string }>(`/api/skills/${encodeURIComponent(id)}/document`),
 };
 function pickProject(p: Project) { return { name: p.name, designSystemId: p.designSystemId || '', skillId: p.skillId || '' }; }
-
-export function subscribeRun(runId: string, after: number, onEvent: (event: AgentEvent) => void, onSnapshot: (a: Activity) => void, onConnection: (connected: boolean) => void) {
-  const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events?after=${after}`);
-  es.onopen = () => onConnection(true); es.onerror = () => onConnection(false);
-  for (const type of ['starting', 'finishing', 'context', 'design_route', 'text', 'message_start', 'message_end', 'thinking', 'tool', 'tool_update', 'tool_end', 'turn', 'model', 'done', 'run_failed', 'error', 'canceled', 'stderr', 'todos', 'render', 'critique', 'retry', 'retry_end', 'compaction_start', 'compaction_end', 'attention', 'attention_resolved', 'extension_ui', 'session_update']) {
-    es.addEventListener(type, ((e: MessageEvent) => { if (e.data) { try { onEvent(JSON.parse(e.data)); } catch { /* native transport error, not a protocol event */ } } }) as EventListener);
-  }
-  es.addEventListener('snapshot', ((e: MessageEvent) => { try { onSnapshot(JSON.parse(e.data)); } catch { /* reconnect retrieves a fresh projection */ } }) as EventListener);
-  es.addEventListener('stream_end', () => es.close());
-  return () => es.close();
-}
 
 export function previewURL(id: string, entry = 'index.html') {
   return `/preview/${encodeURIComponent(id)}/${entry.split('/').map(encodeURIComponent).join('/')}`;
@@ -117,4 +83,5 @@ export function versionPreviewURL(id: string, n: number, entry = 'index.html') {
 export function versionDownloadURL(id: string, n: number) {
   return `/api/projects/${encodeURIComponent(id)}/versions/${n}/download`;
 }
+export function terminalSocketURL(id: string) { return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}${projectPath(id)}/terminal/ws`; }
 export function projectExportURL(id: string) { return `${projectPath(id)}/export`; }

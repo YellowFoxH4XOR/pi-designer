@@ -11,20 +11,19 @@ import (
 	"github.com/akki/pidesigner/internal/model"
 )
 
-// ErrProjectBusy rejects deleting a project while pi is working in it: the
-// agent would keep writing files and activity for a project that is gone.
-var ErrProjectBusy = errors.New("pi is working in this project. Stop the run before deleting it.")
+// ErrProjectBusy rejects changing a project that is being deleted or restored.
+var ErrProjectBusy = errors.New("This project is being changed. Try again in a moment.")
 
 // DeleteProject removes a project and everything πDesigner keeps for it: the
 // database rows (conversations, messages, runs and their activity cascade),
 // the project files, its preview renders, its version history and each
 // conversation's pi session.
-// No run can start in the project while it is being deleted.
+// No terminal can open in the project while it is being deleted.
 func (r *Runner) DeleteProject(proj model.Project) error {
 	r.mu.Lock()
-	if r.active[proj.ID] != "" {
+	if r.active[proj.ID] {
 		r.mu.Unlock()
-		return ErrProjectBusy
+		return ErrTerminalOpen
 	}
 	if r.deleting[proj.ID] {
 		r.mu.Unlock()
@@ -37,6 +36,11 @@ func (r *Runner) DeleteProject(proj model.Project) error {
 		delete(r.deleting, proj.ID)
 		r.mu.Unlock()
 	}()
+
+	// A running dev server has its working directory inside the project.
+	if r.cfg.DevServers != nil {
+		r.cfg.DevServers.Stop(proj.ID)
+	}
 
 	// Keep the row (and its unique slug) until every directory is removed.
 	// A concurrent create must not reuse the path while RemoveAll is running.
@@ -68,7 +72,17 @@ func (r *Runner) DeleteProject(proj model.Project) error {
 	if err := errors.Join(errs...); err != nil {
 		return fmt.Errorf("delete project files (project retained for retry): %w", err)
 	}
+	if r.cfg.Terminals != nil {
+		r.cfg.Terminals.Forget(proj.ID)
+	}
 	return r.store.DeleteProject(proj.ID)
+}
+
+// projectDeleting reports whether the project is being deleted.
+func (r *Runner) projectDeleting(id string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.deleting[id]
 }
 
 func (s *Server) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +104,7 @@ func (s *Server) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.Runner.DeleteProject(proj); err != nil {
 		status := http.StatusInternalServerError
-		if errors.Is(err, ErrProjectBusy) {
+		if errors.Is(err, ErrTerminalOpen) {
 			status = http.StatusConflict
 		}
 		writeErr(w, status, err.Error())

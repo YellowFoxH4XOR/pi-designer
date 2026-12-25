@@ -125,11 +125,8 @@ func (w *watcher) loop() {
 			select {
 			case <-w.stop:
 				return
-			case <-w.wake:
+			case <-w.wake: // AddClient has already re-baselined
 			}
-			// A client that just connected loaded the current files, so
-			// re-baseline without announcing what changed while idle.
-			w.diff()
 			continue
 		}
 		select {
@@ -159,7 +156,7 @@ func (w *watcher) diff() []Change {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "node_modules", ".git", "__pycache__":
+			case "node_modules", ".git", ".pidesigner", "__pycache__":
 				return filepath.SkipDir
 			}
 			return nil
@@ -227,15 +224,21 @@ func (h *Hub) hasClients(project string) bool {
 	return len(h.clients[project]) > 0
 }
 
-// AddClient registers a websocket client for a project.
+// AddClient registers a websocket client for a project. The first client
+// re-baselines an idle watcher before it is greeted: it lists the files on
+// "hello", so it sees everything up to here and is told of everything after.
 func (h *Hub) AddClient(project string, c *Client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	w := h.watchers[project]
+	if w != nil && len(h.clients[project]) == 0 {
+		w.diff()
+	}
 	if h.clients[project] == nil {
 		h.clients[project] = map[*Client]struct{}{}
 	}
 	h.clients[project][c] = struct{}{}
-	if w := h.watchers[project]; w != nil {
+	if w != nil {
 		select {
 		case w.wake <- struct{}{}:
 		default:

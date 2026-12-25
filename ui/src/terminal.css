@@ -1,0 +1,31 @@
+/* Agent picker and the terminal that agent CLIs run in. */
+.composer-agent { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; min-width: 0; }
+.agent-button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 7px; border-radius: 8px; border: 1px solid transparent; color: var(--muted); background: var(--surface); }
+.agent-button:hover:not(:disabled) { background: var(--subtle); border-color: var(--line); }
+.agent-button strong { font-size: 11px; font-weight: 500; white-space: nowrap; }
+.agent-button.compact { gap: 3px; padding: 5px; }
+.agent-list-heading { margin: 18px 0 6px; font-size: 11px; font-weight: 560; color: var(--muted); }
+.agent-missing { display: flex; align-items: center; gap: 12px; padding: 9px 10px; }
+.agent-missing > span:nth-child(2) { flex: 1; min-width: 0; }
+.agent-missing strong { display: block; font-size: 12px; font-weight: 560; }
+.agent-missing code { display: block; margin-top: 4px; font: 10px/1.6 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.agent-missing .model-icon { opacity: .55; }
+.agent-missing .button { min-height: 28px; padding: 4px 10px; font-size: 11px; }
+
+.conversation-messages[hidden] { display: none; }
+.studio-shell.with-terminal:not(.canvas-closed, .canvas-expanded) .studio-content { grid-template-columns: minmax(430px, 44%) minmax(0, 1fr); }
+.studio-shell.with-terminal.canvas-closed .conversation-pane { max-width: 1180px; }
+.conversation-toolbar .segmented { margin-left: auto; }
+.conversation-toolbar .segmented button { padding: 4px 9px; }
+.terminal-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.terminal-bar { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--line); }
+.terminal-bar strong { font-size: 11.5px; font-weight: 580; white-space: nowrap; }
+.terminal-bar .button { margin-left: auto; min-height: 28px; padding: 4px 10px; font-size: 11px; }
+.terminal-state { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.terminal-surface { position: relative; flex: 1; min-height: 0; padding: 10px 4px 6px 10px; background: #1b1d22; }
+.terminal-surface:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+.terminal-host { height: 100%; }
+.terminal-reconnecting { position: absolute; right: 12px; bottom: 10px; margin: 0; padding: 5px 9px; border-radius: 7px; background: #2f333b; color: #e4e6eb; font-size: 11px; }
+.terminal-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center; color: var(--muted); }
+.terminal-empty h2 { margin: 16px 0 8px; font-size: 17px; font-weight: 570; color: var(--ink); }
+.terminal-empty p { margin: 0; max-width: 34ch; font-size: 12px; line-height: 1.7; }

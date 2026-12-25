@@ -21,13 +21,15 @@ import (
 	"time"
 
 	"github.com/akki/pidesigner/internal/agentext"
+	"github.com/akki/pidesigner/internal/agents"
 	"github.com/akki/pidesigner/internal/api"
 	"github.com/akki/pidesigner/internal/content"
+	"github.com/akki/pidesigner/internal/devserver"
 	"github.com/akki/pidesigner/internal/httpguard"
 	"github.com/akki/pidesigner/internal/knowledge"
-	"github.com/akki/pidesigner/internal/pirun"
 	"github.com/akki/pidesigner/internal/preview"
 	"github.com/akki/pidesigner/internal/store"
+	"github.com/akki/pidesigner/internal/terminal"
 	"github.com/akki/pidesigner/internal/versions"
 )
 
@@ -43,6 +45,9 @@ type Options struct {
 	// Renderer is the pidesigner-render executable. Empty looks beside the
 	// daemon executable; render_preview is disabled when none is found.
 	Renderer string
+	// AgentEnviron supplies the environment agent CLIs are found and run in;
+	// nil reads the user's login shell.
+	AgentEnviron func() []string
 }
 
 // App is a running daemon.
@@ -54,16 +59,13 @@ type App struct {
 	Runner  *api.Runner
 	Hub     *preview.Hub
 
+	devServers    *devserver.Manager
 	listener      net.Listener
-	piBin         string
 	discoveryPath string
 	stopUpdates   context.CancelFunc
 	updatesDone   chan struct{}
 	dataLock      *os.File
 }
-
-// PiBin reports the resolved pi executable path, or empty when unresolved.
-func (a *App) PiBin() string { return a.piBin }
 
 // Start binds the listener and serves in the background.
 func Start(opts Options) (*App, error) {
@@ -116,11 +118,6 @@ func Start(opts Options) (*App, error) {
 	}
 	cat.Knowledge = updates
 
-	piRuntime := pirun.Detect(context.Background(), opts.PiBin)
-	if piRuntime.Error != "" {
-		log.Printf("warning: %s", piRuntime.Error)
-	}
-
 	hub := preview.NewHub()
 	extension, err := agentext.Install(filepath.Join(opts.DataDir, "agent"))
 	if err != nil {
@@ -131,14 +128,17 @@ func Start(opts Options) (*App, error) {
 	if renderer == "" {
 		log.Printf("warning: pidesigner-render not found; the agent will verify designs without rendering them")
 	}
-	models := pirun.NewCatalog(opts.PiBin)
 	history := &versions.Store{Root: filepath.Join(opts.DataDir, "versions")}
-	runner := api.NewRunner(st, cat, opts.PiBin, hub, api.RunnerConfig{
+	devServers := devserver.NewManager()
+	runner := api.NewRunner(st, cat, hub, api.RunnerConfig{
 		SessionDir: filepath.Join(opts.DataDir, "sessions"),
 		RenderDir:  filepath.Join(opts.DataDir, "renders"),
 		Extension:  extension,
 		Renderer:   renderer,
 		Versions:   history,
+		DevServers: devServers,
+		Agents:     &agents.Detector{PiBin: opts.PiBin, Environ: opts.AgentEnviron},
+		Terminals:  terminal.NewManager(),
 	})
 	srv := &api.Server{
 		Store:       st,
@@ -147,11 +147,9 @@ func Start(opts Options) (*App, error) {
 		Runner:      runner,
 		Hub:         hub,
 		ProjectRoot: projectRoot,
-		PiExplicit:  opts.PiBin,
-		Models:      models,
 		Versions:    history,
+		DevServers:  devServers,
 	}
-	srv.SetPiRuntime(piRuntime)
 
 	// Resume watching existing projects.
 	if projects, err := st.ListProjects(); err == nil {
@@ -159,11 +157,6 @@ func Start(opts Options) (*App, error) {
 			hub.Watch(p.ID, p.Dir)
 		}
 	}
-	// A restart terminated any in-flight agent; those runs can never finish.
-	if n, err := st.FailStaleRuns(); err == nil && n > 0 {
-		log.Printf("marked %d stale run(s) as failed", n)
-	}
-
 	mux := srv.Routes()
 	if opts.UIDir != "" {
 		if _, err := os.Stat(opts.UIDir); err == nil {
@@ -181,7 +174,7 @@ func Start(opts Options) (*App, error) {
 	httpSrv := &http.Server{
 		Handler:           httpguard.Protect(mux),
 		ReadHeaderTimeout: 10 * time.Second,
-		// No write timeout: SSE streams stay open for the length of a run.
+		// No write timeout: terminals stream for as long as they are open.
 	}
 
 	a := &App{
@@ -191,8 +184,8 @@ func Start(opts Options) (*App, error) {
 		Catalog:       cat,
 		Runner:        runner,
 		Hub:           hub,
+		devServers:    devServers,
 		listener:      listener,
-		piBin:         piRuntime.Bin,
 		discoveryPath: filepath.Join(opts.DataDir, "runtime.json"),
 		dataLock:      dataLock,
 	}
@@ -237,6 +230,7 @@ func (a *App) Shutdown(ctx context.Context) error {
 		}
 	}
 	a.Runner.Shutdown()
+	a.devServers.StopAll()
 	drainErr := a.Server.Shutdown(ctx)
 	if drainErr != nil {
 		// A stream outlived the drain deadline. Force-close connections so no

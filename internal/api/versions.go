@@ -129,6 +129,10 @@ func (s *Server) handleRestoreVersion(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "Version not found")
 		return
 	}
+	if errors.Is(err, ErrTerminalOpen) {
+		writeErr(w, http.StatusConflict, err.Error())
+		return
+	}
 	if errors.Is(err, ErrProjectBusy) {
 		writeErr(w, http.StatusConflict, "pi is working in this project. Stop the run before restoring a version.")
 		return
@@ -211,11 +215,15 @@ func (s *Server) handleDownloadVersion(w http.ResponseWriter, r *http.Request) {
 }
 
 // RestoreVersion makes the project match version n and records the result as
-// a new version, so restoring is itself undoable. No run can start meanwhile.
+// a new version, so restoring is itself undoable. No terminal can open meanwhile.
 func (r *Runner) RestoreVersion(proj model.Project, pm *project.Manager, n int) (versions.Version, error) {
 	store := r.cfg.Versions
 	r.mu.Lock()
-	if r.active[proj.ID] != "" || r.deleting[proj.ID] || r.restoring[proj.ID] {
+	if r.active[proj.ID] {
+		r.mu.Unlock()
+		return versions.Version{}, ErrTerminalOpen
+	}
+	if r.deleting[proj.ID] || r.restoring[proj.ID] {
 		r.mu.Unlock()
 		return versions.Version{}, ErrProjectBusy
 	}

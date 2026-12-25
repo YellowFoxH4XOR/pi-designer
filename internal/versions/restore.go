@@ -239,7 +239,7 @@ func safeRestorePath(p string) bool {
 	}
 	for _, part := range strings.Split(p, "/") {
 		switch part {
-		case ".git", ".pi", "node_modules", ".DS_Store", "__pycache__":
+		case ".git", ".pi", ".pidesigner", "node_modules", ".DS_Store", "__pycache__":
 			return false
 		}
 	}

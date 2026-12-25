@@ -46,32 +46,25 @@ func TestFrontendDesignIsNotRepeatedAsTheActiveSkill(t *testing.T) {
 	}
 }
 
-func TestTurnLocksSubmittedFormAnswers(t *testing.T) {
-	answer := "[form answers — discovery]\n- What are we making?: Landing [value: landing]"
-	msg := Turn(TurnInput{Prompt: answer, Viewport: "mobile"})
-	if !strings.Contains(msg, "form answers; they are authoritative") {
-		t.Fatal("form answers are not locked")
-	}
-	if !strings.HasSuffix(msg, answer) {
+func TestTurnPutsViewportFirstAndRequestLastVerbatim(t *testing.T) {
+	request := "Make the hero darker"
+	msg := Turn(TurnInput{Prompt: request, Viewport: "mobile"})
+	if !strings.HasSuffix(msg, request) {
 		t.Fatal("user request must close the message verbatim")
 	}
 	if !strings.Contains(msg, "Mobile frame (390 × 844)") {
 		t.Fatal("primary viewport missing")
 	}
-	plain := Turn(TurnInput{Prompt: "Make the hero darker"})
-	if strings.Contains(plain, "authoritative") || !strings.Contains(plain, "Web frame") {
-		t.Fatal("ordinary turn got the form override or lost the default viewport")
+	if !strings.Contains(Turn(TurnInput{Prompt: request}), "Web frame") {
+		t.Fatal("default viewport missing")
 	}
 }
 
-func TestTurnReplaysTruncatedTranscriptAndHonorsSkipDiscovery(t *testing.T) {
+func TestTurnReplaysTruncatedTranscript(t *testing.T) {
 	long := strings.Repeat("x", maxReplayChars+50)
-	msg := Turn(TurnInput{Prompt: "Next", SkipDiscovery: true, Transcript: []Message{{Role: "user", Content: "Build a page"}, {Role: "assistant", Content: long}}})
+	msg := Turn(TurnInput{Prompt: "Next", Transcript: []Message{{Role: "user", Content: "Build a page"}, {Role: "assistant", Content: long}}})
 	if !strings.Contains(msg, "[user]\nBuild a page") || !strings.Contains(msg, "[truncated 50 characters]") {
 		t.Fatal("transcript replay missing or untruncated")
-	}
-	if !strings.Contains(msg, "Do not emit a `<question-form>`") {
-		t.Fatal("skip-discovery override missing")
 	}
 }
 

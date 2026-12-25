@@ -231,7 +231,7 @@ func TestWatcherPollsOnlyWhileAClientListens(t *testing.T) {
 	if _, _, err = conn.Read(ctx); err != nil {
 		t.Fatalf("reading hello: %v", err)
 	}
-	time.Sleep(100 * time.Millisecond)
+	// No pause: a write right after hello must be announced, not baselined away.
 	write("style.css", "p{color:red}")
 	_, message, err := conn.Read(ctx)
 	if err != nil {
@@ -239,5 +239,26 @@ func TestWatcherPollsOnlyWhileAClientListens(t *testing.T) {
 	}
 	if !strings.Contains(string(message), `"style.css"`) || strings.Contains(string(message), "index.html") {
 		t.Fatalf("change message = %s; want only style.css", message)
+	}
+}
+
+// The watcher loop never runs here, so only AddClient can take the baseline:
+// it must be in place before the client is greeted and lists the files.
+func TestFirstClientBaselinesBeforeItIsGreeted(t *testing.T) {
+	dir := t.TempDir()
+	hub := NewHub()
+	w := &watcher{project: "demo", dir: dir, hub: hub, stop: make(chan struct{}), wake: make(chan struct{}, 1), last: map[string]fileStamp{}}
+	hub.watchers["demo"] = w
+	if err := os.WriteFile(filepath.Join(dir, "before.html"), []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hub.AddClient("demo", &Client{Project: "demo"})
+	if err := os.WriteFile(filepath.Join(dir, "after.html"), []byte("b"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hub.AddClient("demo", &Client{Project: "demo"}) // a second client must not hide it
+	changes := w.diff()
+	if len(changes) != 1 || changes[0].Path != "after.html" {
+		t.Fatalf("changes = %+v; want only after.html", changes)
 	}
 }

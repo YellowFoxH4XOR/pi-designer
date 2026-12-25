@@ -1,5 +1,5 @@
-// Command pidesigner runs the design workspace daemon: projects, files, chat
-// runs driven by the locally installed pi agent, and the live preview.
+// Command pidesigner runs the design workspace daemon: projects, files, agent
+// CLIs in a terminal, and the live preview.
 package main
 
 import (
@@ -51,7 +51,6 @@ func main() {
 		_ = os.Stdout.Sync()
 	}
 	log.Printf("listening on %s", a.URL)
-	log.Printf("pi agent: %s", a.PiBin())
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

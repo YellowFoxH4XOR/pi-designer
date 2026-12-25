@@ -1,25 +1,9 @@
 /* pi execution identity is separate from the app tile and selected model. */
 .agent-mark { display: block; flex: 0 0 auto; }
-.model-button { display: inline-flex; align-items: center; gap: 7px; padding: 7px; min-height: 34px; margin-left: auto; border-radius: 8px; color: var(--muted); background: var(--surface); border: 1px solid transparent; min-width: 0; text-align: left; }
-.model-button:hover:not(:disabled) { background: var(--subtle); border-color: var(--line); }
-.model-button > span { min-width: 0; }
-.model-button strong { display: block; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
 .model-chevron { transform: rotate(90deg); color: var(--muted); }
-.model-button.compact { gap: 5px; padding: 5px; }
-.model-button.compact strong { font-size: 9.5px; max-width: 74px; }
-.model-button.compact .model-chevron { width: 10px; }
-.model-button.settings-model { width: 100%; margin: 0; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); gap: 11px; min-height: 56px; }
-.model-button.settings-model strong { font-size: 12px; max-width: none; }
-.model-button.settings-model small { display: block; font-size: 10px; margin-top: 5px; color: var(--muted); overflow-wrap: anywhere; }
-.model-button.settings-model .model-chevron { margin-left: auto; }
-.settings-model-field { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.settings-field-label { font-size: 12px; }
-.settings-field-help { color: var(--muted); font-size: 10px; line-height: 1.7; }
-.preferences-form { align-items: end; }
 .model-picker { width: min(600px, calc(100vw - 60px)); }
 .model-picker-info { display: flex; align-items: center; justify-content: space-between; margin: 12px 1px 7px; gap: 15px; color: var(--muted); font-size: 10px; }
 .model-picker-info .text-button { gap: 5px; font-size: 11px; }
-.model-list { max-height: 51dvh; overflow: auto; margin: 0 -5px; padding: 2px 5px; }
 .model-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px 10px; border-radius: 9px; text-align: left; }
 .model-row:hover:not(:disabled) { background: var(--subtle); }
 .model-row.selected { background: var(--accent-soft); }
@@ -27,8 +11,3 @@
 .model-row strong { display: block; font-size: 12px; font-weight: 560; }
 .model-row small { display: block; color: var(--muted); font-size: 10px; margin-top: 5px; line-height: 1.65; }
 .model-id { display: inline; font-size: 9px; margin-left: 8px; color: var(--muted); overflow-wrap: anywhere; }
-.model-row-symbol { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 auto; color: var(--muted); border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
-.model-row-meta { color: var(--accent); font-size: 9px; white-space: nowrap; }
-.model-select-status { font-size: 11px; color: var(--accent); line-height: 1.8; margin: 14px 0 0; }
-.run-model { display: flex; align-items: center; gap: 7px; font-size: 10px; line-height: 1.65; color: var(--muted); padding: 8px 0; overflow-wrap: anywhere; }
-@media (max-width: 1190px) { .model-button:not(.settings-model) strong { max-width: 110px; }.model-button.compact strong { max-width: 58px; } }

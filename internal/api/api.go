@@ -3,6 +3,7 @@
 package api
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -15,9 +16,9 @@ import (
 	"time"
 
 	"github.com/akki/pidesigner/internal/content"
+	"github.com/akki/pidesigner/internal/devserver"
 	"github.com/akki/pidesigner/internal/knowledge"
 	"github.com/akki/pidesigner/internal/model"
-	"github.com/akki/pidesigner/internal/pirun"
 	"github.com/akki/pidesigner/internal/preview"
 	"github.com/akki/pidesigner/internal/project"
 	"github.com/akki/pidesigner/internal/store"
@@ -32,39 +33,12 @@ type Server struct {
 	Runner      *Runner
 	Hub         *preview.Hub
 	ProjectRoot string
-	// PiExplicit is the configured pi path; empty resolves automatically.
-	PiExplicit    string
-	Models        *pirun.Catalog
-	Versions      *versions.Store
+	Versions    *versions.Store
+	// DevServers runs Vite dev servers for live app previews; nil reports
+	// every project as having none.
+	DevServers    *devserver.Manager
 	activeMu      sync.RWMutex
 	activeProject string
-	piMu          sync.Mutex
-	pi            pirun.Runtime
-}
-
-// SetPiRuntime records the detected pi installation.
-func (s *Server) SetPiRuntime(rt pirun.Runtime) {
-	s.piMu.Lock()
-	s.pi = rt
-	s.piMu.Unlock()
-}
-
-func (s *Server) piRuntime() pirun.Runtime {
-	s.piMu.Lock()
-	defer s.piMu.Unlock()
-	return s.pi
-}
-
-// piReady reports why a run cannot start with the detected pi, or nil.
-func (s *Server) piReady() error {
-	rt := s.piRuntime()
-	if rt.Supported {
-		return nil
-	}
-	if rt.Error != "" {
-		return fmt.Errorf("%s. Open Settings to check your pi installation", rt.Error)
-	}
-	return fmt.Errorf("pi was not found. Open Settings to check your pi installation")
 }
 
 // Routes builds the HTTP mux.
@@ -72,8 +46,6 @@ func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/health", s.handleHealth)
-	mux.HandleFunc("GET /api/models", s.handleModels)
-	mux.HandleFunc("GET /api/models/thinking", s.handleThinkingLevels)
 	mux.HandleFunc("GET /api/connection", s.handleConnection)
 	mux.HandleFunc("GET /api/preferences", s.handlePreferences)
 	mux.HandleFunc("PUT /api/preferences", s.handlePreferences)
@@ -93,6 +65,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/projects/{id}/file", s.handleDeleteFile)
 	mux.HandleFunc("GET /api/projects/{id}/search", s.handleSearch)
 	mux.HandleFunc("GET /api/projects/{id}/artifact", s.handleArtifact)
+	mux.HandleFunc("GET /api/projects/{id}/devserver", s.handleDevServer)
 	mux.HandleFunc("GET /api/projects/{id}/export", s.handleExportProject)
 	mux.HandleFunc("GET /api/projects/{id}/versions", s.handleListVersions)
 	mux.HandleFunc("POST /api/projects/{id}/versions/{n}/restore", s.handleRestoreVersion)
@@ -103,17 +76,18 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/projects/{id}/conversations", s.handleCreateConversation)
 	mux.HandleFunc("GET /api/conversations/{id}/messages", s.handleListMessages)
 
-	// Runs
-	mux.HandleFunc("POST /api/projects/{id}/chat", s.handleChat)
+	// Activity and renders
 	mux.HandleFunc("GET /api/activity", s.handleActivity)
-	mux.HandleFunc("GET /api/runs/{id}/activity", s.handleRunActivity)
-	mux.HandleFunc("GET /api/runs/{id}/log", s.handleRunLog)
-	mux.HandleFunc("POST /api/runs/{id}/ui-response", s.handleUIResponse)
-	mux.HandleFunc("GET /api/runs/{id}", s.handleGetRun)
-	mux.HandleFunc("GET /api/projects/{id}/runs", s.handleRuns)
-	mux.HandleFunc("POST /api/runs/{id}/cancel", s.handleCancelRun)
-	mux.HandleFunc("GET /api/runs/{id}/events", s.handleRunEvents)
+	mux.HandleFunc("POST /api/projects/{id}/render", s.handleRenderPage)
 	mux.HandleFunc("GET /api/projects/{id}/renders/{name}", s.handleRender)
+
+	// Agent CLIs in a terminal
+	mux.HandleFunc("GET /api/agents", s.handleAgents)
+	mux.HandleFunc("GET /api/projects/{id}/terminal", s.handleTerminal)
+	mux.HandleFunc("POST /api/projects/{id}/terminal", s.handleStartTerminal)
+	mux.HandleFunc("DELETE /api/projects/{id}/terminal", s.handleStopTerminal)
+	mux.HandleFunc("POST /api/projects/{id}/terminal/prompt", s.handleTerminalPrompt)
+	mux.HandleFunc("GET /api/projects/{id}/terminal/ws", s.handleTerminalWS)
 
 	// Catalog
 	mux.HandleFunc("GET /api/skills", s.handleSkills)
@@ -123,9 +97,11 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/design-systems/{id}/context", s.handleDesignSystemContext)
 	mux.HandleFunc("GET /api/design-systems/{id}/preview/{path...}", s.handleSystemPreview)
 	mux.HandleFunc("GET /api/craft", s.handleCraft)
+	mux.HandleFunc("GET /api/craft/{name}", s.handleCraftDoc)
 	mux.HandleFunc("GET /api/knowledge", s.handleKnowledge)
 	mux.HandleFunc("POST /api/knowledge/sync", s.handleKnowledgeSync)
 	mux.HandleFunc("POST /api/knowledge/{id}/check", s.handleKnowledgeCheck)
+	mux.HandleFunc("GET /api/knowledge/{id}/document", s.handleKnowledgeDocument)
 	mux.HandleFunc("GET /api/knowledge/{id}/preview", s.handleKnowledgePreview)
 	mux.HandleFunc("POST /api/knowledge/{id}/apply", s.handleKnowledgeApply)
 	mux.HandleFunc("POST /api/knowledge/{id}/rollback", s.handleKnowledgeRollback)
@@ -198,20 +174,8 @@ func (s *Server) resolveProject(w http.ResponseWriter, r *http.Request) (model.P
 // ------------------------------------------------------------------ handlers
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	// "Check again" in Settings re-detects pi after the user installs or
-	// upgrades it; runs resolve the binary themselves each time.
-	if r.URL.Query().Get("recheck") == "1" {
-		s.SetPiRuntime(pirun.Detect(r.Context(), s.PiExplicit))
-	}
-	rt := s.piRuntime()
-	piBin := ""
-	if rt.Supported {
-		piBin = rt.Bin
-	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":            true,
-		"piBin":         piBin,
-		"pi":            rt,
 		"projectRoot":   s.ProjectRoot,
 		"designSystems": len(s.Catalog.DesignSystems()),
 		"skills":        len(s.Catalog.Skills()),
@@ -350,8 +314,9 @@ func (s *Server) handleGetFile(w http.ResponseWriter, r *http.Request) {
 }
 
 type writeFileRequest struct {
-	Path    string `json:"path"`
-	Content string `json:"content"`
+	Path     string `json:"path"`
+	Content  string `json:"content"`
+	Encoding string `json:"encoding,omitempty"` // utf-8 (default) or base64
 }
 
 func (s *Server) handleWriteFile(w http.ResponseWriter, r *http.Request) {
@@ -366,6 +331,19 @@ func (s *Server) handleWriteFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Path == "" {
 		writeErr(w, http.StatusBadRequest, "path is required")
+		return
+	}
+	switch req.Encoding {
+	case "", "utf-8":
+	case "base64":
+		b, err := base64.StdEncoding.DecodeString(req.Content)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "content is not valid base64")
+			return
+		}
+		req.Content = string(b)
+	default:
+		writeErr(w, http.StatusBadRequest, "encoding must be utf-8 or base64")
 		return
 	}
 	if err := pm.Write(req.Path, req.Content); err != nil {
@@ -490,58 +468,24 @@ func (s *Server) handleListMessages(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"messages": msgs})
 }
 
-func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
-	proj, _, ok := s.resolveProject(w, r)
-	if !ok {
-		return
-	}
-	var req RunRequest
-	if err := decodeBody(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := s.piReady(); err != nil {
-		writeErr(w, http.StatusServiceUnavailable, err.Error())
-		return
-	}
-	req.ProjectID = proj.ID
-	defaults := s.loadPreferences()
-	if req.Model == "" {
-		req.Model = defaults.Model
-	}
-	if req.Thinking == "" {
-		req.Thinking = defaults.Thinking
-	}
-
-	handle, err := s.Runner.Start(r.Context(), req)
+// latestConversation returns the project's most recently updated
+// conversation, creating the main one when the project has none.
+func (s *Server) latestConversation(projectID string) (string, error) {
+	convs, err := s.Store.ListConversations(projectID)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
+		return "", err
 	}
-	writeJSON(w, http.StatusAccepted, map[string]any{
-		"runId":          handle.RunID,
-		"conversationId": req.ConversationID,
-	})
+	if len(convs) > 0 {
+		return convs[0].ID, nil
+	}
+	now := time.Now()
+	c := model.Conversation{ID: newID("conv"), ProjectID: projectID, Title: "Main", CreatedAt: now, UpdatedAt: now}
+	if err := s.Store.CreateConversation(c); err != nil {
+		return "", err
+	}
+	return c.ID, nil
 }
 
-func (s *Server) handleGetRun(w http.ResponseWriter, r *http.Request) {
-	run, err := s.Store.GetRun(r.PathValue("id"))
-	if err != nil {
-		writeErr(w, http.StatusNotFound, "run not found")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"run": run})
-}
-
-func (s *Server) handleCancelRun(w http.ResponseWriter, r *http.Request) {
-	if err := s.Runner.Cancel(r.PathValue("id")); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"canceled": true})
-}
-
-// handleRender serves a preview render the agent took of a project.
 func (s *Server) handleRender(w http.ResponseWriter, r *http.Request) {
 	proj, _, ok := s.resolveProject(w, r)
 	if !ok {

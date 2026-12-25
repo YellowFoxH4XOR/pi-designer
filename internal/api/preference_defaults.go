@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Server) loadPreferences() preferences {
-	p := preferences{Thinking: "medium"}
+	var p preferences
 	path := filepath.Join(filepath.Dir(s.ProjectRoot), "preferences.json")
 	if b, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(b, &p)

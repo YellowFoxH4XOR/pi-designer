@@ -6,12 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/akki/pidesigner/internal/model"
 )
 
-func TestDataDirOwnershipProtectsLiveRunsAndDiscovery(t *testing.T) {
+func TestDataDirOwnershipProtectsWorkspaceAndDiscovery(t *testing.T) {
 	opts := Options{DataDir: t.TempDir(), ContentDir: fixtureCatalog(t)}
 	first, err := Start(opts)
 	if err != nil {
@@ -24,10 +23,6 @@ func TestDataDirOwnershipProtectsLiveRunsAndDiscovery(t *testing.T) {
 	if requestJSON(t, first.URL, "POST", "/api/projects", map[string]string{"name": "Live project"}, &created) != 201 {
 		t.Fatal("create project")
 	}
-	run := model.Run{ID: "run-owned", ProjectID: created.Project.ID, Status: model.RunRunning, Prompt: "Still working", StartedAt: time.Now()}
-	if err := first.Store.CreateRun(run); err != nil {
-		t.Fatal(err)
-	}
 	discovery := filepath.Join(opts.DataDir, "runtime.json")
 	before, err := os.ReadFile(discovery)
 	if err != nil {
@@ -36,10 +31,6 @@ func TestDataDirOwnershipProtectsLiveRunsAndDiscovery(t *testing.T) {
 	if second, err := Start(opts); err == nil {
 		_ = second.Shutdown(context.Background())
 		t.Fatal("second daemon acquired an owned workspace")
-	}
-	stored, err := first.Store.GetRun(run.ID)
-	if err != nil || stored.Status != model.RunRunning {
-		t.Fatalf("rejected startup changed live run: %+v, %v", stored, err)
 	}
 	after, err := os.ReadFile(discovery)
 	if err != nil || string(after) != string(before) {
@@ -53,9 +44,8 @@ func TestDataDirOwnershipProtectsLiveRunsAndDiscovery(t *testing.T) {
 		t.Fatalf("workspace lock survived completed shutdown: %v", err)
 	}
 	defer restarted.Shutdown(context.Background())
-	stored, err = restarted.Store.GetRun(run.ID)
-	if err != nil || stored.Status != model.RunFailed {
-		t.Fatalf("exclusive restart did not recover genuinely stale run: %+v, %v", stored, err)
+	if _, err := restarted.Store.GetProject(created.Project.ID); err != nil {
+		t.Fatalf("project lost across restart: %v", err)
 	}
 }
 

@@ -6,7 +6,7 @@ Aim for work an Awwwards jury would award (Design 40%, Usability 30%, Creativity
 
 ### Figurative subjects
 
-Never build people, animals, vehicles or objects from circles, rectangles or freehand SVG paths; a primitive-shape figure reads as a placeholder at any level of polish. Represent them with real treated photography or footage, typography as the image, abstraction and metaphor (light, water, particles, form), or a silhouette masked from a real photograph. Decide this in the design plan.
+Never build people, animals, vehicles or objects from circles, rectangles or freehand SVG paths; a primitive-shape figure reads as a placeholder at any level of polish. Represent them with real treated photography or footage, typography as the image, abstraction and metaphor (light, water, particles, form), or a silhouette masked from a real photograph. Decide this while choosing the composition.
 
 ### Avoid the generic, template-driven "AI gloss"
 
@@ -31,7 +31,7 @@ Separate claims from world-building:
 
 ### Color and typography
 
-- Derive the palette from the brand, design system, domain, or your reviewed design plan — never from πDesigner's own interface.
+- Derive the palette from the brand, design system, domain, or your own composition choice — never from πDesigner's own interface.
 - Derive tints and state colors from the base palette with `oklch()` or `color-mix()` instead of inventing unrelated values.
 - Use accent and semantic colors according to their roles and the active brand. Repeated actions, statuses, or data categories may need repeated color; do not impose a decorative color budget that erases useful information.
 - Display and body faces must be clearly distinct (or one family for utilitarian, data-dense briefs). Default to line lengths under 80 characters.
@@ -60,7 +60,7 @@ Define hover, focus, active, and disabled foreground and background colors as pa
 
 ### Visual finish
 
-The artifact must feel finished, not like a gray wireframe. Use meaningful imagery where products, places, food, people, or artwork matter to the result, sourced as described in Stage 2. Preserve each image's intrinsic aspect ratio (matching `width`/`height` attributes or `aspect-ratio`); reserve `object-fit: cover` for deliberately croppable decorative fills.
+The artifact must feel finished, not like a gray wireframe. Use meaningful imagery where products, places, food, people, or artwork matter to the result, sourced as described under Imagery in the build protocol. Preserve each image's intrinsic aspect ratio (matching `width`/`height` attributes or `aspect-ratio`); reserve `object-fit: cover` for deliberately croppable decorative fills.
 
 ### Technical contract
 

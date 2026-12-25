@@ -113,7 +113,7 @@ final class NativeActivityController: NSObject, UNUserNotificationCenterDelegate
                 self.schedulePendingNotification()
                 let active = result.activities.filter { $0.active }
                 self.statusItem?.button?.title = active.isEmpty ? "" : " \(active.count)"
-                self.statusItem?.button?.toolTip = active.first.map { "\($0.projectName) — \($0.label)" } ?? "πDesigner — no active tasks"
+                self.statusItem?.button?.toolTip = active.first.map { "\($0.projectName) — \($0.label)" } ?? "πDesigner — no open agents"
                 self.updateVisibility()
             }
         }
@@ -226,7 +226,7 @@ final class NativeActivityController: NSObject, UNUserNotificationCenterDelegate
     private func collapseIfOutside() { if let panel, !panel.frame.contains(NSEvent.mouseLocation) { collapse() } }
     private func cancel(_ item: ActivitySummary) {
         guard let base = baseURL else { return }
-        var req = URLRequest(url: base.appendingPathComponent("api/runs/\(item.runId)/cancel")); req.httpMethod = "POST"; req.timeoutInterval = 10
+        var req = URLRequest(url: base.appendingPathComponent("api/projects/\(item.projectId)/terminal")); req.httpMethod = "DELETE"; req.timeoutInterval = 15
         URLSession.shared.dataTask(with: req) { [weak self] _, response, error in
             DispatchQueue.main.async {
                 if error != nil || (response as? HTTPURLResponse)?.statusCode != 200 { self?.model.disconnected = true }

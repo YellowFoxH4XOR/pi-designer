@@ -39,6 +39,6 @@ export function ElementPicker({ iframe, project, files, frame, onPick }: {
     };
   }, [token, iframe, project, files, frame, onPick]);
   return <button ref={button} class="fit-button pick-element" aria-label="Select element to refine" aria-pressed={!!token}
-    title={token ? 'Click an element, or Tab and Enter. Escape cancels.' : 'Select an element to refine with pi'}
+    title={token ? 'Click an element, or Tab and Enter. Escape cancels.' : 'Select an element to refine'}
     onClick={() => setToken(token ? '' : crypto.randomUUID())}><Icon name="message" size={16}/>{token ? 'Picking…' : 'Refine'}</button>;
 }

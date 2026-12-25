@@ -124,7 +124,7 @@ const metaPath = process.env.PIDESIGNER_REVIEW_META || '/tmp/pidesigner-design-r
     await page.getByRole('button', { name: 'style.css', exact: true }).click();
     await page.getByLabel('Source for style.css').waitFor({ state: 'visible' });
     await page.getByLabel('Source for style.css').fill(css + '\n/* edited in the source editor */');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     const saved = await api(`/api/projects/${p.project.id}/file?path=style.css`);
     assert.ok(saved.content.includes('edited in the source editor'));
     record('Source editor persists edits through Go file API');
@@ -136,7 +136,7 @@ const metaPath = process.env.PIDESIGNER_REVIEW_META || '/tmp/pidesigner-design-r
     assert.ok(page.url().includes('#project/'));
     assert.ok((await page.getByLabel('Source for style.css').inputValue()).includes('unsaved source'));
     record('Canceled navigation preserves unsaved source edits');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await page.waitForFunction(() => document.documentElement.dataset.unsavedChanges === 'false');
     await capture('studio-source');
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -168,12 +168,9 @@ const metaPath = process.env.PIDESIGNER_REVIEW_META || '/tmp/pidesigner-design-r
     await page.getByRole('link', { name: 'Settings', exact: false }).click();
     await page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor();
     const originalPreferences = await api('/api/preferences');
-    assert.equal(typeof originalPreferences.model, 'string');
-    assert.equal(typeof originalPreferences.thinking, 'string');
-    assert.equal(await page.getByLabel('Thinking level').inputValue(), originalPreferences.thinking);
     await page.reload();
     await page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor();
-    assert.equal(await page.getByLabel('Thinking level').inputValue(), originalPreferences.thinking);
+    assert.deepEqual(await api('/api/preferences'), originalPreferences);
     assert.equal(await page.evaluate(() => Boolean(window.__pidesignerNative)), false);
     assert.equal(await page.locator('.native-preferences input').count(), 0);
     record('Existing preferences remain unchanged across reload; Chrome exposes no native preference controls');
