@@ -184,6 +184,10 @@ Text labels accompany consistent authored line icons. Selected navigation uses t
 
 Every agent works in a terminal, which fills a conversation column about 44% wide. The terminal surface is dark because CLIs assume it; it is the one dark working surface in the light workspace, bounded by a normal light card with the agent's name, state and a close action. A Terminal/History switch keeps past prompts reachable. The composer types into the CLI.
 
+### Workflow choices
+
+Home lists its workflows as one row of icon-and-label tabs above the composer, wrapping when the window is narrow. The selected one has a deep coral underline. A workflow made for one device also sets the preview size, which stays editable in the composer.
+
 ### Composer
 
 A white container with a deep coral focus border holds a real textarea paired with design-system selection, an optional device select, the agent control, and a single send action. The Home composer starts a project; the compact Studio composer refines it. Empty prompts cannot submit.
@@ -199,6 +203,10 @@ The agent control opens a list of the supported CLIs, installed ones first, each
 ### Studio and source editor
 
 Preview/Code are distinct working views. CSS-only updates swap stylesheets without navigating the iframe; structural updates reload the preview. The source editor shows unsaved state and protects view changes, project navigation, and app quitting from accidental loss. An open agent does not lock the editor; saves and agent edits both land in the project files.
+
+### Refining elements
+
+Refine stays on while several elements are picked, up to nine. Each has a numbered outline in the preview and a matching numbered chip above the composer; picking it again or removing its chip clears it. Keep the number above the outline so it never covers a small control. Outlines are drawn over the page and never change project files. Done, Escape or typing in the composer ends picking.
 
 ### Observable execution
 

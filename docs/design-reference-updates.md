@@ -20,6 +20,10 @@ Guides say what a library is. To use one well, the agent needs the current API o
 
 Endpoints on the local daemon: `GET /api/knowledge` (`sources` and `libraries`), `POST /api/knowledge/sync`, `POST /api/knowledge/{id}/check`, `GET /api/knowledge/{id}/preview`, `POST /api/knowledge/{id}/apply`, `POST /api/knowledge/{id}/rollback`. Only fixed allowlisted URLs and IDs are permitted. Fetches require HTTPS, are limited to 512 KiB, and reject cross-host redirects; browser writes require same Origin. Files are private to the local account.
 
+## Platform guides
+
+The iOS, macOS and Android guides used by the app workflows are different: they ship inside the app under `content/skills/*-app/references/` and are not synced. To update one, replace the whole file and its licence from the upstream repository and read the diff first.
+
 ## Verification — 2026-10-23
 
 - `go test -race ./...` and `go vet ./...` passed. Sync coverage exercises changed and unchanged documents, rollback preservation, independent source failures, invalid documents, recovery, cancellation, and immediate/periodic worker execution.
@@ -40,4 +44,4 @@ Endpoints on the local daemon: `GET /api/knowledge` (`sources` and `libraries`),
 - A live sync downloaded all 311 documents in about 16 seconds; an unchanged sync took 1.5 seconds. Requests used a generic User-Agent.
 - An app using Base UI, shadcn/ui, Sonner, cmdk, NumberFlow, Motion, Magic UI, RareUI and Beautiful UI, written from the playbook, type-checked and built to one page. `render_preview` showed no script errors or overflow at 1440×900 and 390×844; the dialog, drawer and command palette were rendered open.
 - With outbound HTTP pointed at an unavailable proxy, a real daemon and a scripted agent ran the scaffold command from the prompt (1.5 seconds, warm npm cache), recorded a version whose entry is `dist/index.html`, and served the live app. All 311 documents stayed available. Studio's live preview, code view, saved version and Settings showed no page errors in Chrome.
-- Not run: generation with a real model. Whether the playbook improves designs is unmeasured; `scripts/design-bench.cjs` can compare it.
+- Not run: generation with a real model. Whether the playbook improves designs is unmeasured, and `scripts/design-bench.cjs` cannot compare it: it still drives the removed built-in chat.

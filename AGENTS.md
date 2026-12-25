@@ -73,7 +73,7 @@ To restart the installed dev app: quit `build/πDesigner.app`, then `open build/
 - **Untrusted content:** knowledge documents and skill text are framed as *data, not instructions* in prompts. Keep that framing when editing `prompt.go`.
 - **Content additions:**
   - Design system: `content/design-systems/<id>/DESIGN.md`. Optional files: `manifest.json`, `tokens.css`, `USAGE.md`, `components.html`, `preview/`.
-  - Skill: `content/skills/<id>/SKILL.md` with `---` YAML frontmatter (`name`, `description`, `triggers`, `od.mode`). Invalid frontmatter silently excludes the skill.
+  - Skill (`od.mode: app` makes it an application workflow offered to every new build): `content/skills/<id>/SKILL.md` with `---` YAML frontmatter (`name`, `description`, `triggers`, `od.mode`). Invalid frontmatter silently excludes the skill.
   - Template: `content/design-templates/<id>/SKILL.md`. IDs must not collide with skill IDs.
   - Knowledge source: append to `knowledge.Approved` in `internal/knowledge/updates.go`. HTTPS only, 512 KiB cap, hash-checked, explicit apply and rollback. No `DocumentURL` means browse-only.
 - Visual and UI changes must respect `DESIGN.md` (tokens, artifact boundary, accessibility, execution states) and `PRODUCT.md` scope.
@@ -84,11 +84,13 @@ To restart the installed dev app: quit `build/πDesigner.app`, then `open build/
 - `internal/api/api.go`, `internal/api/runner.go`, `internal/api/versions.go`: API surface, project exclusivity and instructions, version history
 - `internal/agents/agents.go`, `internal/agents/detect.go`: supported CLIs, launch arguments, detection; `internal/api/terminal.go`: terminal routes and version recording
 - `internal/agentext/pidesigner.ts`: agent tools (edit here; the data-dir copy is overwritten)
-- `internal/prompt/prompt.go`, `internal/prompt/workflow.md`: agent instructions
+- `internal/prompt/prompt.go`, `internal/prompt/workflow.md`, `apps.md`, `libraries.md`: agent instructions
+- `content/skills/{web,iphone,android,mac}-app/`, `content/starters/react/`: application workflows and the project every new build copies
+- `internal/devserver/`: `manager.go` (dev servers), `relay.go` (preview bridge), `build.go` (built page)
 - `mac/Sources/Daemon.swift`: child daemon launch, PATH, `PIDESIGNER_PI_BIN` override
 - `mac/Sources/AppUpdates.swift`: Sparkle updater, native update state and preferences. Keep installation behind signed feeds/archives and retain the app's termination guards. Never embed GitHub tokens or private signing keys in the app.
 - Data dir layout: `.daemon.lock`, `pidesigner.db`, `projects/`, `sessions/`, `renders/`, `versions/`, `agent/`, `knowledge/`, `preferences.json`, `runtime.json`
-- Docs: `README.md`, `docs/activity-architecture.md`, `docs/activity-verification.md`, `docs/design-reference-updates.md`, `docs/design-review.md`, `docs/releases.md`
+- Docs: `README.md`, `docs/activity-architecture.md`, `docs/design-reference-updates.md`, `docs/react-apps-verification.md`, `docs/releases.md`. Other `docs/*-verification.md` and `*-review.md` files are dated records, not current behaviour
 
 ## Runtime/Tooling Preferences
 - Go **1.26** (`go.mod`). npm with `ui/package-lock.json` (no Bun, no Node engine pin). Preact + Vite + TypeScript (strict, `noEmit`).

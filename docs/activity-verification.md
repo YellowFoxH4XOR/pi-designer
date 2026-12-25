@@ -1,5 +1,7 @@
 # πDesigner activity release verification
 
+> Historical record. It describes the app at the time, including features since removed or replaced. See `README.md` for current behaviour.
+
 ## Verdict
 
 Ready for PR review as a local Mac build. The activity pipeline, background lifecycle and native control surfaces are implemented and exercised. This is not a notarized public release or a claim that notification permission/banner behavior has been approved on the owner's Mac.
