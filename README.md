@@ -27,12 +27,12 @@ This replaces `/Applications/πDesigner.app`. It does not modify your agents' or
 
 ## The workspace
 
-- **Home:** a prompt-first composer, prototype/motion/slide-deck/website-clone workflows, device target, and design-system selection.
+- **Home:** a prompt-first composer, workflows for prototypes, complete web, iPhone, Android and Mac app prototypes, motion, slide decks and website clones, device target, and design-system selection.
 - **Projects:** searchable local projects, recent work, and persistent conversations.
 - **Design systems:** the complete bundled catalog, category/search filters, actual guidelines, CSS tokens, and component fixtures. Grid specimens are illustrative; inspect a system for its exact content.
 - **Skills:** inspect the installed workflow instructions and choose one for a new project.
 - **Studio:** the agent's terminal on the left; Preview/Code and the artifact on the right. Type in the terminal or send from the composer. **History** keeps the prompts you sent from πDesigner. Edit and save source files, rename a project, change its design system, or start another conversation.
-- **Refine an element:** in the live preview choose **Refine**, then click an element (or Tab to a control and press Enter). Its file, viewport and element location attach to the composer. Add your instruction and send; Escape cancels picking.
+- **Refine elements:** in the live preview choose **Refine**, then click up to nine elements (or Tab to a control and press Enter); pick one again to remove it. They are numbered in the preview and above the composer, so an instruction can say "make 1 bigger and match 2 to 3". Each one's file, viewport and location go with your message; in a React app that is the source file and line that created it. **Done**, Escape or typing in the composer ends picking.
 - **Export:** choose **Current files → Export current project** for a ZIP of saved source and assets, including manual edits. Select a numbered version to download that snapshot instead. Live exports omit hidden files, dependency trees and caches; non-portable files such as symlinks are reported rather than silently followed. Save draft edits and let the agent finish before exporting current files.
 - **Agent picker:** click the agent in Home or Studio to choose which installed CLI builds the next design. Models, thinking levels and sign-in belong to the CLI: change them in its terminal.
 - **Settings:** the installed agents and how to add others, local project path, the MCP configuration for your editor, and design references that sync automatically with Sync now and Restore previous. πDesigner never reads or stores model credentials.
@@ -46,9 +46,9 @@ The Mac app supports desktop content windows from 900×620 upward. There is no p
 πDesigner gives every agent the same instructions, written to `<project>/.pidesigner/instructions.md`. They ask for a fast build: brief in, prototype out. There are no clarifying questions, no reference study, no design-source selection, no concept comparison and no critique or jury loop.
 
 1. **Build immediately.** The agent plans three to five short steps and reads the active skill's required template files. Every brief is treated as complete: unspecified details get sensible defaults, stated in the summary.
-2. **Compose silently, write once.** The agent decides hierarchy and the primary interaction without a written plan, then writes a complete self-contained `index.html` in one `write`: real copy, the selected design system's tokens bound to `:root`, working at 390px. The general-purpose `web-prototype` seed is a minimal document baseline: no required hero, serif display face, feature grid, CTA sequence, or closed section menu. Explicit reference matches and intentionally selected fixed-format workflows retain their structure.
-3. **Look once.** The bundled WebKit renderer screenshots the page and reports measured overflow, script errors and broken images. pi calls it through the `render_preview` tool; the other CLIs run the renderer as a command. The agent fixes only P0 failures (overflow, script errors, broken images, clipped text).
-4. **Deliver.** A short summary in the terminal. πDesigner saves a version whenever the files change and settle, and when the terminal closes.
+2. **Compose silently, write once.** The agent decides hierarchy and the primary interaction without a written plan, then writes a complete React app in one batch: real copy, the selected design system's tokens in `src/index.css`, working at 390px. New builds start from `content/starters/react` (React, TypeScript, Vite, Tailwind, Base UI, Motion, Sonner, cmdk, NumberFlow), which builds to one self-contained `dist/index.html`. Slide decks, website clones and existing HTML projects keep their own stack. The general-purpose `web-prototype` seed is a minimal document baseline: no required hero, serif display face, feature grid, CTA sequence, or closed section menu. Explicit reference matches and intentionally selected fixed-format workflows retain their structure.
+3. **Look once.** The agent builds and type-checks the app, then the bundled WebKit renderer screenshots the built page and reports measured overflow, script errors and broken images. pi calls it through the `render_preview` tool; the other CLIs run the renderer as a command. The agent fixes only P0 failures (build and type errors, overflow, script errors, broken images, clipped text).
+4. **Deliver.** A short summary in the terminal. πDesigner saves one version per request and keeps it up to date while the agent works; your next prompt starts a new one.
 
 Slide decks (`simple-deck`) additionally get deck discipline: keep the seed's navigation framework, one idea per slide, density limits, and computed chart bars.
 
@@ -62,7 +62,7 @@ pi starts with `--no-approve`, so project-local `.pi/` settings and extensions w
 
 ## Design quality
 
-Agents are held to an Awwwards bar: a one-sentence concept, one signature moment, typography and art-directed imagery over decoration, choreographed motion, and usability intact (`content/craft/award-grade.md`). People and objects are never drawn from primitive shapes. Motion pieces expose `window.pdSeek(ms)` so the renderer can inspect key beats.
+Agents are held to an Awwwards bar: a one-sentence concept, one signature moment, typography and art-directed imagery over decoration, choreographed motion, and usability intact (`content/craft/award-grade.md`). People and objects are never drawn from primitive shapes. Every agent gets a playbook of the component libraries it builds with, plus their current documentation on disk to check before using a component: pi through `library_docs`, the other CLIs by reading the files (see `docs/design-reference-updates.md`). Motion pieces expose `window.pdSeek(ms)` so the renderer can inspect key beats.
 
 Model choice matters most: use a strong model, chosen in the agent's own terminal.
 
@@ -181,7 +181,7 @@ internal/api/            project/catalog APIs and agent terminals
 internal/prompt/         design-agent prompt: charter, workflow protocol, craft rules
 internal/agents/         supported agent CLIs: detection and launch arguments
 internal/terminal/       pseudo-terminal sessions and their WebSocket
-internal/agentext/       pi extension providing todo_write and render_preview
+internal/agentext/       pi extension providing todo_write, library_docs and render_preview
 internal/store/          SQLite persistence
 internal/content/        design-system and skill catalog
 internal/project/        project file manager

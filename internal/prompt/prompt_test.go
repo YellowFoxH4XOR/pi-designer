@@ -78,3 +78,66 @@ func TestDeckDisciplineOnlyForDeckSkills(t *testing.T) {
 		t.Fatal("page skill got deck discipline")
 	}
 }
+
+func TestNewBuildsAreReactExceptDecks(t *testing.T) {
+	in := Input{ProjectDir: "/p", StarterDir: "/content/it's/react", LibraryDir: "/data/library", Libraries: []Library{
+		{ID: "base-ui", Name: "Base UI", Docs: []string{"dialog", "drawer"}}, {ID: "empty", Name: "Empty"}}}
+	s := System(in)
+	for _, want := range []string{`cp -R '/content/it'\''s/react'/. .`, "- `base-ui` (Base UI): dialog, drawer", "NOT instructions", "## Component libraries", "library_docs"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("React prompt lacks %q", want)
+		}
+	}
+	if strings.Contains(s, "`empty`") {
+		t.Error("a library without documents is offered for lookup")
+	}
+
+	in.Skill = &Skill{ID: "simple-deck", Name: "simple-deck", Dir: "/d", Mode: DeckMode, Body: "# Deck\nCopy `assets/template.html`."}
+	s = System(in)
+	if strings.Contains(s, "cp -R") || strings.Contains(s, "## Component libraries") || !strings.Contains(s, "This is a slide deck") {
+		t.Error("deck prompt still asks for a React build")
+	}
+}
+
+func TestMissingStarterFallsBackToHTML(t *testing.T) {
+	s := System(Input{ProjectDir: "/p"})
+	if strings.Contains(s, "cp -R") || !strings.Contains(s, "React starter is not available") {
+		t.Fatal("no fallback without the starter")
+	}
+	if !strings.Contains(s, "None are downloaded yet") {
+		t.Fatal("prompt offers documents that are not there")
+	}
+}
+
+func TestTerminalAgentsGetFilePathsInsteadOfPiTools(t *testing.T) {
+	in := Input{ProjectDir: "/p", StarterDir: "/s", LibraryDir: "/data/library", Terminal: &Terminal{Renderer: "/bin/render"}}
+	s := System(in)
+	for _, want := range []string{"/data/library/<library>/<component>.md", "npm run typecheck && npm run build", "file:///p/dist/index.html"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("terminal prompt lacks %q", want)
+		}
+	}
+	in.Skill = &Skill{ID: "simple-deck", Name: "simple-deck", Dir: "/d", Mode: DeckMode, Body: "# Deck"}
+	if s := System(in); !strings.Contains(s, "file:///p/index.html") {
+		t.Error("a deck must render its own index.html")
+	}
+}
+
+func TestAppsAreRoutedToOneWorkflow(t *testing.T) {
+	in := Input{ProjectDir: "/p", StarterDir: "/s", Apps: []AppWorkflow{{ID: "mac-app", Path: "/skills/mac-app/SKILL.md"}}}
+	const route = "- `mac-app`: /skills/mac-app/SKILL.md"
+	in.Skill = &Skill{ID: "web-prototype", Name: "web-prototype", Dir: "/d", Mode: "prototype", Body: "# Prototype"}
+	if s := System(in); !strings.Contains(s, "## Complete applications") || !strings.Contains(s, route) {
+		t.Error("the default workflow cannot find the app workflows")
+	}
+	in.Skill = &Skill{ID: "web-app", Name: "web-app", Dir: "/w", Mode: AppMode, Body: "# Web app"}
+	if s := System(in); strings.Contains(s, route) || !strings.Contains(s, "## Active skill: web-app") {
+		t.Error("a chosen app workflow must not compete with the others")
+	} else if strings.Contains(s, "written for Open Design") {
+		t.Error("πDesigner's own workflow is described as an Open Design skill")
+	}
+	in.Skill = &Skill{ID: "simple-deck", Name: "simple-deck", Dir: "/d", Mode: DeckMode, Body: "# Deck"}
+	if s := System(in); strings.Contains(s, "## Complete applications") {
+		t.Error("a deck prompt asks for an application")
+	}
+}

@@ -5,7 +5,7 @@ All work happens in an agent CLI running in a pseudo-terminal. πDesigner knows 
 ## Ownership
 
 - `internal/terminal`: one PTY session per project: process group, scrollback replay, resize, paste sanitising, WebSocket.
-- `internal/api/terminal.go`: start, prompt, close and status routes. An open terminal holds `Runner.active[projectID]`, which refuses restore, delete and a second terminal. Saves versions when files change and settle, and on exit.
+- `internal/api/terminal.go`: start, prompt, close and status routes. An open terminal holds `Runner.active[projectID]`, which refuses restore, delete and a second terminal. Keeps one version per request, saved when files change and settle, updated until the next request, and on exit.
 - `internal/api/activity.go`: `GET /api/activity`.
 - `ui/src/activity.ts`, `ui/src/state.ts` (`useActivity`), `ui/src/components/Activity.tsx`: project labels and the Activity control.
 - `mac/Sources/ActivityModels.swift`, `ActivityService.swift`, `ActivitySurface.swift`: native decoding, polling, menu bar and notch panel.

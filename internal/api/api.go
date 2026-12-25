@@ -30,6 +30,7 @@ type Server struct {
 	Store       *store.Store
 	Catalog     *content.Catalog
 	Knowledge   *knowledge.Manager
+	Libraries   *knowledge.Library // per-component documentation; may be nil
 	Runner      *Runner
 	Hub         *preview.Hub
 	ProjectRoot string

@@ -66,6 +66,43 @@ func TestSnapshotsDedupeAndRestore(t *testing.T) {
 	}
 }
 
+func TestReplaceUpdatesOnlyTheLatestVersion(t *testing.T) {
+	s := &Store{Root: t.TempDir()}
+	pm := project.New(t.TempDir())
+	save := func(body string, replace int) (Version, bool) {
+		t.Helper()
+		if err := pm.Write("index.html", body); err != nil {
+			t.Fatal(err)
+		}
+		v, created, err := s.Snapshot("proj_1", pm, Meta{Replace: replace})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v, created
+	}
+	save("one", 0)
+	save("two", 0)
+	if err := pm.Write("extra.css", "a{}"); err != nil {
+		t.Fatal(err)
+	}
+	// Changes are still listed against the version before the replaced one.
+	if v, saved := save("three", 2); !saved || v.N != 2 || strings.Join(v.Changed, ",") != "extra.css,index.html" {
+		t.Fatalf("replaced = %+v, %v", v, saved)
+	}
+	if v, saved := save("three", 2); saved || v.N != 2 {
+		t.Fatalf("unchanged files saved again: %+v", v)
+	}
+	// An older version is history and is never rewritten.
+	if v, _ := save("four", 1); v.N != 3 {
+		t.Fatalf("version = %+v", v)
+	}
+	for n, want := range map[int]string{1: "one", 2: "three", 3: "four"} {
+		if b, _, err := s.ReadFile("proj_1", n, "index.html"); err != nil || string(b) != want {
+			t.Errorf("version %d = %q, %v; want %q", n, b, err, want)
+		}
+	}
+}
+
 func TestRejectsUnsafeProjectIDs(t *testing.T) {
 	s := &Store{Root: t.TempDir()}
 	for _, id := range []string{"../x", "a/b", ""} {

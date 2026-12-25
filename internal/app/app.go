@@ -117,6 +117,12 @@ func Start(opts Options) (*App, error) {
 		return nil, fmt.Errorf("open design references: %w", err)
 	}
 	cat.Knowledge = updates
+	libraries, err := knowledge.OpenLibrary(filepath.Join(opts.DataDir, "knowledge", "library"))
+	if err != nil {
+		st.Close()
+		return nil, fmt.Errorf("open component documentation: %w", err)
+	}
+	cat.Libraries = libraries
 
 	hub := preview.NewHub()
 	extension, err := agentext.Install(filepath.Join(opts.DataDir, "agent"))
@@ -130,6 +136,7 @@ func Start(opts Options) (*App, error) {
 	}
 	history := &versions.Store{Root: filepath.Join(opts.DataDir, "versions")}
 	devServers := devserver.NewManager()
+	devServers.Rewrite = preview.InjectBridge
 	runner := api.NewRunner(st, cat, hub, api.RunnerConfig{
 		SessionDir: filepath.Join(opts.DataDir, "sessions"),
 		RenderDir:  filepath.Join(opts.DataDir, "renders"),
@@ -144,6 +151,7 @@ func Start(opts Options) (*App, error) {
 		Store:       st,
 		Catalog:     cat,
 		Knowledge:   updates,
+		Libraries:   libraries,
 		Runner:      runner,
 		Hub:         hub,
 		ProjectRoot: projectRoot,
@@ -203,7 +211,7 @@ func Start(opts Options) (*App, error) {
 	a.updatesDone = make(chan struct{})
 	go func() {
 		defer close(a.updatesDone)
-		runReferenceUpdates(updateCtx, updates, 24*time.Hour)
+		runReferenceUpdates(updateCtx, updates, libraries, 24*time.Hour)
 	}()
 	go func() {
 		if err := httpSrv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {

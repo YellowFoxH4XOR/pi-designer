@@ -128,3 +128,29 @@ func TestManagerConfinesSymlinks(t *testing.T) {
 		t.Fatalf("external target changed: %q, %v", got, err)
 	}
 }
+
+func TestFindEntryFilePrefersTheBuiltApp(t *testing.T) {
+	m := New(t.TempDir())
+	entry := func(want string) {
+		t.Helper()
+		if got := m.FindEntryFile(); got != want {
+			t.Fatalf("entry = %q, want %q", got, want)
+		}
+	}
+	write := func(path, content string) {
+		t.Helper()
+		if err := m.Write(path, content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A dist directory means nothing without a Vite app.
+	write("index.html", "<p>page</p>")
+	write("dist/index.html", "<p>other</p>")
+	entry("index.html")
+	write("package.json", `{"devDependencies":{"vite":"8"}}`)
+	entry("dist/index.html")
+	if err := m.Delete("dist"); err != nil {
+		t.Fatal(err)
+	}
+	entry("index.html")
+}

@@ -80,16 +80,23 @@ type Manager struct {
 	data    state
 }
 
-func Open(dir string) (*Manager, error) {
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return nil, err
-	}
-	m := &Manager{Dir: dir, Client: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+const userAgent = "PiDesigner-Knowledge/1"
+
+// newClient follows only same-host HTTPS redirects.
+func newClient() *http.Client {
+	return &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 2 || req.URL.Scheme != "https" || req.URL.Host != via[0].URL.Host {
 			return errors.New("cross-origin redirect refused")
 		}
 		return nil
-	}}, Sources: append([]Source(nil), Approved...), data: state{Entries: map[string]*Entry{}}}
+	}}
+}
+
+func Open(dir string) (*Manager, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	m := &Manager{Dir: dir, Client: newClient(), Sources: append([]Source(nil), Approved...), data: state{Entries: map[string]*Entry{}}}
 	if raw, err := os.ReadFile(filepath.Join(dir, "state.json")); err == nil {
 		if err = json.Unmarshal(raw, &m.data); err != nil {
 			return nil, fmt.Errorf("invalid knowledge state: %w", err)
@@ -174,7 +181,7 @@ func (m *Manager) Check(ctx context.Context, id string) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
-	req.Header.Set("User-Agent", "PiDesigner-Knowledge/1")
+	req.Header.Set("User-Agent", userAgent)
 	res, err := m.Client.Do(req)
 	if err != nil {
 		return Entry{}, err

@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -139,9 +140,8 @@ func TestStatusStartsOnceAndRuns(t *testing.T) {
 		t.Fatalf("vite started %d times, want 1", n)
 	}
 	args, _ := os.ReadFile(filepath.Join(app, "starts.log"))
-	port := strings.TrimSuffix(strings.TrimPrefix(st.URL, "http://127.0.0.1:"), "/")
-	if want := "--host 127.0.0.1 --port " + port + " --strictPort --cors"; strings.TrimSpace(string(args)) != want {
-		t.Fatalf("args = %q, want %q", args, want)
+	if !regexp.MustCompile(`^--host 127\.0\.0\.1 --port \d+ --strictPort --cors$`).MatchString(strings.TrimSpace(string(args))) {
+		t.Fatalf("args = %q", args)
 	}
 }
 

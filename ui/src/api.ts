@@ -19,12 +19,15 @@ export interface Skill { id: string; name: string; description?: string; mode?: 
 export interface Message { id: string; conversationId: string; role: string; content: string; createdAt: string }
 export interface Conversation { id: string; title: string; projectId: string }
 export interface Health { ok: boolean; projectRoot: string; designSystems: number; skills: number }
-/** One saved state of a project's files, recorded when an agent's edits settle. */
+/** One saved state of a project's files, one per request to an agent. The latest is updated while the agent works. */
 export interface ArtifactVersion { n: number; runId?: string; messageId?: string; label?: string; entry?: string; createdAt: string; changed: string[]; removed?: string[]; files: string[] }
 /** A coding agent CLI πDesigner can open in Studio's terminal. */
 export interface Agent { id: string; name: string; installed: boolean; bin?: string; version?: string; install: string; docs: string }
 export interface TerminalStatus { state: 'none' | 'running' | 'exited'; agent?: string; agentName?: string; conversationId?: string; startedAt?: string; exitCode: number }
 export interface Connection { available: boolean; config: Record<string, unknown> }
+/** A component library's documentation stored for pi; ready lists the documents available offline. */
+export interface LibraryStatus { id: string; name: string; url: string; license: string; note?: string; total: number; failed: number; ready: string[] }
+export interface Knowledge { sources: KnowledgeSource[]; libraries: LibraryStatus[] }
 export interface KnowledgeSource { id: string; name: string; url: string; documentUrl?: string; note: string; group?: string; useFor?: string; license?: string; installedHash?: string; previousHash?: string; availableHash?: string; checkedAt?: string; updated: boolean; error?: string }
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } });
@@ -40,8 +43,8 @@ export const api = {
   health: () => req<Health>('/api/health'),
   activity: () => req<{ activities: Activity[]; projects: string }>('/api/activity'),
   connection: () => req<Connection>('/api/connection'),
-  knowledge: () => req<{ sources: KnowledgeSource[] }>('/api/knowledge'),
-  syncKnowledge: () => req<{ sources: KnowledgeSource[] }>('/api/knowledge/sync', { method: 'POST' }),
+  knowledge: () => req<Knowledge>('/api/knowledge'),
+  syncKnowledge: () => req<Knowledge>('/api/knowledge/sync', { method: 'POST' }),
   rollbackKnowledge: (id: string) => req<KnowledgeSource>(`/api/knowledge/${encodeURIComponent(id)}/rollback`, { method: 'POST' }),
   preferences: () => req<{ agent?: string }>('/api/preferences'),
   saveAgent: (agent: string) => req<{ agent?: string }>('/api/preferences', json({ agent }, 'PUT')),

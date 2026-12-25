@@ -1,12 +1,15 @@
 package api
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -193,5 +196,66 @@ func TestWriteFileDecodesBase64Assets(t *testing.T) {
 	}
 	if code, _ := f.do(t, "PUT", "/api/projects/proj-design/file", map[string]any{"path": "c.txt", "content": "x", "encoding": "latin1"}); code != http.StatusBadRequest {
 		t.Fatalf("unknown encoding = %d", code)
+	}
+}
+
+func TestReactAppsRenderAndExportTheirBuiltPage(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	f := newDesignFixture(t)
+	files := map[string]string{
+		"package.json": `{"devDependencies":{"vite":"8"}}`,
+		"src/App.tsx":  "export default () => null",
+		"node_modules/.bin/vite": `#!/usr/bin/env node
+const fs = require('fs');
+if (fs.readFileSync('src/App.tsx', 'utf8').includes('BROKEN')) { console.error('Unexpected token in src/App.tsx'); process.exit(1); }
+fs.mkdirSync('dist', { recursive: true });
+fs.writeFileSync('dist/index.html', '<p>built</p>');
+`,
+	}
+	for name, body := range files {
+		file := filepath.Join(f.proj.Dir, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, page := range []string{"", "index.html", "dist/index.html"} {
+		code, body := f.do(t, "POST", "/api/projects/"+f.proj.ID+"/render", map[string]any{"path": page})
+		if code != http.StatusOK || body["path"] != "dist/index.html" {
+			t.Fatalf("render %q: %d %v", page, code, body)
+		}
+	}
+
+	req := httptest.NewRequest("GET", "/api/projects/"+f.proj.ID+"/export", nil)
+	rec := httptest.NewRecorder()
+	f.handler.ServeHTTP(rec, req)
+	zr, err := zip.NewReader(bytes.NewReader(rec.Body.Bytes()), int64(rec.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, file := range zr.File {
+		names = append(names, file.Name)
+	}
+	got := strings.Join(names, " ")
+	if !strings.Contains(got, "/dist/index.html") || !strings.Contains(got, "/src/App.tsx") || strings.Contains(got, "node_modules") {
+		t.Fatalf("export contains %s", got)
+	}
+
+	app := filepath.Join(f.proj.Dir, "src/App.tsx")
+	if err := os.WriteFile(app, []byte("BROKEN"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Minute)
+	if err := os.Chtimes(app, later, later); err != nil {
+		t.Fatal(err)
+	}
+	code, body := f.do(t, "POST", "/api/projects/"+f.proj.ID+"/render", map[string]any{})
+	if code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(body["error"]), "Unexpected token") {
+		t.Fatalf("broken app: %d %v", code, body)
 	}
 }

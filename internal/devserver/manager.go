@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -51,6 +52,8 @@ type Manager struct {
 	RetryAfter time.Duration
 	// ReapInterval is how often idle servers are looked for (default 30s).
 	ReapInterval time.Duration
+	// Rewrite adjusts the HTML pages a live app serves; nil leaves them alone.
+	Rewrite func([]byte) []byte
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 
@@ -70,6 +73,7 @@ type server struct {
 	root, dir string
 	url       string
 	cmd       *exec.Cmd
+	relay     *http.Server // serves url in front of vite
 	tail      *tailBuffer
 	exited    chan struct{} // closed once the process has been reaped
 	// Guarded by Manager.mu.
@@ -175,11 +179,18 @@ func (m *Manager) startLocked(projectID, root, dir string, now time.Time) *serve
 	// Tools Vite spawned may hold the output pipes after it exits.
 	cmd.WaitDelay = time.Second
 	setProcessGroup(cmd)
+	relay, listener, err := newRelay(port, m.Rewrite)
+	if err != nil {
+		return fail(fmt.Errorf("could not open the app preview: %w", err))
+	}
 	if err := cmd.Start(); err != nil {
+		listener.Close()
 		return fail(fmt.Errorf("could not start vite: %w", err))
 	}
 	s.cmd = cmd
-	s.url = "http://127.0.0.1:" + strconv.Itoa(port) + "/"
+	s.relay = relay
+	s.url = "http://" + listener.Addr().String() + "/"
+	go relay.Serve(listener)
 	m.startReaperLocked()
 
 	go m.reap(s, cmd)
@@ -190,6 +201,7 @@ func (m *Manager) startLocked(projectID, root, dir string, now time.Time) *serve
 // reap waits for the process and records an unplanned exit.
 func (m *Manager) reap(s *server, cmd *exec.Cmd) {
 	err := cmd.Wait()
+	s.relay.Close()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	close(s.exited)

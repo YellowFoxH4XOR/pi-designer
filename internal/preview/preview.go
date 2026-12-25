@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha1"
+	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
@@ -485,6 +486,8 @@ const bridgeScript = `<script data-pidesigner-bridge>
       swapCSS(d.files);
     } else if (d.type === "pick-element" && window.parent !== window) {
       pickElement(d.token, ev.origin);
+    } else if (d.type === "mark-elements" && window.parent !== window) {
+      markElements(d.selectors, d.scale);
     } else if (d.type === "reload") {
       location.reload();
     }
@@ -534,12 +537,13 @@ func writeMessage(ws *websocket.Conn, msg Message) error {
 func CleanPath(raw string) (string, bool) { return cleanPreviewPath(raw) }
 
 // ServeSnapshot serves one file of a saved version with the same sandbox as a
-// live preview. Versions never change, so there is no reload bridge and the
-// response may be cached.
+// live preview and no reload bridge. The latest version is updated while an
+// agent works, so browsers must check their copy before reusing it.
 func ServeSnapshot(w http.ResponseWriter, r *http.Request, name string, data []byte, modTime time.Time) {
 	w.Header().Set("Content-Security-Policy", "sandbox allow-scripts allow-forms")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(data)))
 	setPreviewCORS(w, r, name)
 	if typ := previewContentType(name); typ != "" {
 		w.Header().Set("Content-Type", typ)

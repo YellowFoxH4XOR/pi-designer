@@ -1,5 +1,5 @@
-// Package versions keeps a numbered snapshot of a project's files after each
-// agent turn, so a design can be viewed, compared and restored like an
+// Package versions keeps a numbered snapshot of a project's files for each
+// request to an agent, so a design can be viewed, compared and restored like an
 // artifact's version history.
 //
 // Snapshots are content-addressed: file bodies live once under
@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -50,6 +51,9 @@ type Version struct {
 // Meta describes what produced a snapshot.
 type Meta struct {
 	RunID, MessageID, Label, Entry string
+	// Replace updates this version instead of adding one, if it is still the
+	// latest: an agent saves several times while it works on one request.
+	Replace int
 }
 
 // Store owns every project's version history beneath Root.
@@ -68,7 +72,7 @@ func (s *Store) dir(id string) (string, error) {
 }
 
 // Snapshot records the project's current files as a new version, unless they
-// are identical to the latest version. created reports whether one was added.
+// are identical to the latest version. created reports whether one was saved.
 func (s *Store) Snapshot(id string, pm *project.Manager, meta Meta) (v Version, created bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -112,11 +116,22 @@ func (s *Store) Snapshot(id string, pm *project.Manager, meta Meta) (v Version, 
 	}
 	previous := map[string]string{}
 	if len(all) > 0 {
+		last := all[len(all)-1]
+		if maps.Equal(last.Files, manifest) {
+			return last, false, nil
+		}
+		if last.N == meta.Replace {
+			all = all[:len(all)-1]
+		}
+	}
+	if len(all) > 0 {
 		previous = all[len(all)-1].Files
 	}
 	v = Version{N: 1, RunID: meta.RunID, MessageID: meta.MessageID, Label: meta.Label, Entry: meta.Entry, CreatedAt: time.Now().UTC(), Files: manifest, Changed: []string{}}
 	if len(all) > 0 {
 		v.N = all[len(all)-1].N + 1
+	} else if len(manifest) == 0 && meta.Replace == 0 {
+		return Version{}, false, nil
 	}
 	for p, h := range manifest {
 		if previous[p] != h {
@@ -130,14 +145,6 @@ func (s *Store) Snapshot(id string, pm *project.Manager, meta Meta) (v Version, 
 	}
 	sort.Strings(v.Changed)
 	sort.Strings(v.Removed)
-	if len(v.Changed) == 0 && len(v.Removed) == 0 {
-		if len(all) > 0 {
-			return all[len(all)-1], false, nil
-		}
-		if len(manifest) == 0 {
-			return Version{}, false, nil
-		}
-	}
 	raw, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return Version{}, false, err

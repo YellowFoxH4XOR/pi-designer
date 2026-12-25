@@ -3,6 +3,7 @@ package content
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 )
 
@@ -31,6 +32,32 @@ func TestDesignSystemContextResolvesOnlyCatalogEntries(t *testing.T) {
 	for _, id := range []string{"../../outside", "../calm", "/etc"} {
 		if ctx, err := cat.DesignSystemContext(id); err == nil {
 			t.Fatalf("DesignSystemContext(%q) escaped the catalog: %+v", id, ctx)
+		}
+	}
+}
+
+// The vendored application workflows must load, and every reference they name
+// must ship: a broken path would send the agent looking for a missing file.
+func TestAppWorkflowsShipTheirReferences(t *testing.T) {
+	c, err := Open("../../content")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := regexp.MustCompile("`((?:\\.\\./[a-z-]+/)?references/[^`]+)`")
+	for _, id := range []string{"web-app", "iphone-app", "android-app", "mac-app"} {
+		sk, ok := c.Skill(id)
+		if !ok || sk.Mode != "app" {
+			t.Errorf("%s: loaded=%v mode=%q", id, ok, sk.Mode)
+			continue
+		}
+		names := ref.FindAllStringSubmatch(readMaybe(filepath.Join(sk.Path, "SKILL.md")), -1)
+		if len(names) == 0 {
+			t.Errorf("%s names no references", id)
+		}
+		for _, m := range names {
+			if readMaybe(filepath.Join(sk.Path, m[1])) == "" {
+				t.Errorf("%s: %s is missing", id, m[1])
+			}
 		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/akki/pidesigner/internal/devserver"
 	"github.com/akki/pidesigner/internal/model"
 	"github.com/akki/pidesigner/internal/preview"
 	"github.com/akki/pidesigner/internal/project"
@@ -170,6 +171,9 @@ func (s *Server) handleExportProject(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Include the current app's built page; sources that do not build are
+	// exported as they are.
+	_ = devserver.Build(r.Context(), proj.Dir)
 	serveArchive(w, r, proj.Slug+".zip", func(out io.Writer) error {
 		return pm.WriteArchive(r.Context(), out, proj.Slug)
 	})

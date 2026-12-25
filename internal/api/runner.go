@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -31,6 +32,10 @@ type Runner struct {
 	active       map[string]bool // projects held by a terminal
 	deleting     map[string]bool
 	restoring    map[string]bool
+
+	// builds is canceled at shutdown so an app build cannot delay it.
+	builds     context.Context
+	stopBuilds context.CancelFunc
 }
 
 // RunnerConfig locates the agent's persistent state and design tools.
@@ -40,7 +45,7 @@ type RunnerConfig struct {
 	SessionDir string
 	// RenderDir stores preview renders, one subdirectory per project.
 	RenderDir string
-	// Extension is πDesigner's pi extension (todo_write, render_preview).
+	// Extension is πDesigner's pi extension (todo_write, library_docs, render_preview).
 	Extension string
 	// Renderer is the pidesigner-render executable; empty disables
 	// render_preview.
@@ -64,14 +69,17 @@ type FileChangeNotifier interface {
 
 // NewRunner creates a Runner.
 func NewRunner(st *store.Store, cat *content.Catalog, hub FileChangeNotifier, cfg RunnerConfig) *Runner {
+	builds, stopBuilds := context.WithCancel(context.Background())
 	return &Runner{
-		store:     st,
-		catalog:   cat,
-		cfg:       cfg,
-		hub:       hub,
-		active:    map[string]bool{},
-		deleting:  map[string]bool{},
-		restoring: map[string]bool{},
+		store:      st,
+		catalog:    cat,
+		cfg:        cfg,
+		hub:        hub,
+		active:     map[string]bool{},
+		deleting:   map[string]bool{},
+		restoring:  map[string]bool{},
+		builds:     builds,
+		stopBuilds: stopBuilds,
 	}
 }
 
@@ -79,6 +87,7 @@ func NewRunner(st *store.Store, cat *content.Catalog, hub FileChangeNotifier, cf
 func (r *Runner) Shutdown() {
 	r.mu.Lock()
 	r.shuttingDown = true
+	r.stopBuilds()
 	r.mu.Unlock()
 	if r.cfg.Terminals != nil {
 		r.cfg.Terminals.StopAll()
@@ -103,6 +112,20 @@ func (r *Runner) systemPrompt(proj model.Project, term prompt.Terminal) (string,
 		in.KnowledgeHints = map[string]string{}
 		for _, src := range r.catalog.Knowledge.Sources {
 			in.KnowledgeHints[src.ID+".md"] = src.UseFor
+		}
+	}
+
+	for _, sk := range r.catalog.Skills() {
+		if sk.Mode == prompt.AppMode {
+			in.Apps = append(in.Apps, prompt.AppWorkflow{ID: sk.ID, Path: filepath.Join(sk.Path, "SKILL.md")})
+		}
+	}
+
+	in.StarterDir = r.catalog.Starter("react")
+	if r.catalog.Libraries != nil {
+		in.LibraryDir = r.catalog.Libraries.Dir
+		for _, lib := range r.catalog.Libraries.Status() {
+			in.Libraries = append(in.Libraries, prompt.Library{ID: lib.ID, Name: lib.Name, Note: lib.Note, Docs: lib.Ready})
 		}
 	}
 
